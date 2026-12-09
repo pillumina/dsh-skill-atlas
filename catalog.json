@@ -14,21 +14,6 @@
       "description": "界面、审美、截图与视频实拍、无障碍、动画"
     },
     {
-      "id": "deliver",
-      "label": "文档",
-      "aliases": [
-        "文档",
-        "交付",
-        "排版",
-        "ppt",
-        "幻灯片",
-        "网页",
-        "office",
-        "表格"
-      ],
-      "description": "网页、PPT、Office 文档、排版、向导脚本"
-    },
-    {
       "id": "writing",
       "label": "写作",
       "aliases": [
@@ -53,15 +38,19 @@
       "description": "写码、评审、调试、测试、架构、验证"
     },
     {
-      "id": "method",
-      "label": "方法",
+      "id": "deliver",
+      "label": "交付",
       "aliases": [
-        "方法",
-        "原则",
-        "思考",
-        "决策"
+        "文档",
+        "交付",
+        "排版",
+        "ppt",
+        "幻灯片",
+        "网页",
+        "office",
+        "表格"
       ],
-      "description": "原则、领域建模、拷问、拆解、规划"
+      "description": "网页、PPT、Office 文档、排版、向导脚本"
     },
     {
       "id": "research",
@@ -77,8 +66,9 @@
     },
     {
       "id": "meta",
-      "label": "会话",
+      "label": "整理",
       "aliases": [
+        "整理",
         "会话",
         "复盘",
         "记忆",
@@ -86,6 +76,17 @@
         "协作"
       ],
       "description": "交接、补课、复盘、回忆、知识整理"
+    },
+    {
+      "id": "method",
+      "label": "方法",
+      "aliases": [
+        "方法",
+        "原则",
+        "思考",
+        "决策"
+      ],
+      "description": "原则、领域建模、拷问、拆解、规划"
     },
     {
       "id": "misc",

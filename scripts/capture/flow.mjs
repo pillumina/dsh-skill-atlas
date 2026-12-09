@@ -54,8 +54,28 @@ const CAPTIONS = {
   },
 }
 const LINES = CAPTIONS[TAG][MODE]
-/** The placeholder row's label, in the interface's language. */
-const PENDING_LABEL = TAG === 'zh' ? '正在按意图查找' : 'Looking by intent'
+/**
+ * The labels the recording points at, in the interface's language. The plugin
+ * translates its own copy at render time, so an English capture shows English
+ * labels even though the catalog behind it is Chinese.
+ */
+const LABELS = {
+  zh: {
+    section: '技能类别',
+    category: '设计',
+    back: '全部类别',
+    proposal: '资料库',
+    pending: '正在按意图查找',
+  },
+  en: {
+    section: 'Categories',
+    category: 'Design',
+    back: 'All categories',
+    proposal: 'Library',
+    pending: 'Looking by intent',
+  },
+}[TAG]
+const { section: SECTION_LABEL, category: CATEGORY_LABEL, back: BACK_LABEL, proposal: PROPOSAL_LABEL, pending: PENDING_LABEL } = LABELS
 
 fs.mkdirSync(OUT, { recursive: true })
 
@@ -206,26 +226,26 @@ async function main() {
     await composer.click()
     await page.keyboard.type('/')
     await page.waitForTimeout(1100)
-    await highlight('技能类别')
+    await highlight(SECTION_LABEL)
     await sleep(1200)
-    const chevron = await page.evaluate(() => {
+    const chevron = await page.evaluate((label) => {
       for (const row of document.querySelectorAll('[role="option"]')) {
         const text = (row.innerText || '').trim()
-        if (!text.includes('设计') || text.length > 40) continue
+        if (!text.includes(label) || text.length > 40) continue
         const chev = row.querySelector('[role="button"]')
         if (!chev) return null
         const r = chev.getBoundingClientRect()
         return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
       }
       return null
-    })
+    }, CATEGORY_LABEL)
     if (chevron) {
       await page.mouse.move(chevron.x, chevron.y)
       await sleep(400)
       await page.mouse.click(chevron.x, chevron.y)
       await page.evaluate(() => window.__film.click())
       await page.waitForTimeout(1100)
-      await highlight('设计')
+      await highlight(CATEGORY_LABEL)
       await sleep(1200)
     }
     await page.keyboard.press('Escape')
@@ -243,15 +263,15 @@ async function main() {
     await composer.click()
     await page.keyboard.type('/')
     await page.waitForTimeout(1500)
-    await highlight('技能类别')
+    await highlight(SECTION_LABEL)
     await sleep(1700)
     await clearHighlight()
 
     await film()
-    await page.evaluate(() => {
+    await page.evaluate((title) => {
       for (const node of document.querySelectorAll('*')) {
         if (node.children.length !== 0) continue
-        if ((node.innerText || '').trim() !== '技能类别') continue
+        if ((node.innerText || '').trim() !== title) continue
         let scroller = node.parentElement
         while (scroller && !(getComputedStyle(scroller).overflowY === 'auto' && scroller.scrollHeight > scroller.clientHeight + 4)) {
           scroller = scroller.parentElement
@@ -259,32 +279,32 @@ async function main() {
         if (!scroller) return
         node.scrollIntoView({ block: 'start' })
       }
-    })
+    }, SECTION_LABEL)
     await page.waitForTimeout(900)
     // The ring is measured again: the section moved when the menu scrolled.
-    await highlight('技能类别')
+    await highlight(SECTION_LABEL)
     await sleep(1600)
     await clearHighlight()
 
     await film()
-    const chevron = await page.evaluate(() => {
+    const chevron = await page.evaluate((label) => {
       for (const row of document.querySelectorAll('[role="option"]')) {
         const text = (row.innerText || '').trim()
-        if (!text.includes('设计') || text.length > 40) continue
+        if (!text.includes(label) || text.length > 40) continue
         const chev = row.querySelector('[role="button"]')
         if (!chev) return null
         const r = chev.getBoundingClientRect()
         return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
       }
       return null
-    })
+    }, CATEGORY_LABEL)
     if (chevron) {
       await page.mouse.move(chevron.x, chevron.y)
       await sleep(450)
       await page.mouse.click(chevron.x, chevron.y)
       await page.evaluate(() => window.__film.click())
       await page.waitForTimeout(1100)
-      await highlight('全部类别')
+      await highlight(BACK_LABEL)
       await sleep(1500)
       await clearHighlight()
     }
@@ -301,7 +321,14 @@ async function main() {
         contentType: 'application/json',
         body: JSON.stringify({
           matches: [
-            { name: 'vendor-scan', confidence: 'high', reason: '横向对比几个供应商，给出可比较的结论' },
+            {
+              name: 'vendor-scan',
+              confidence: 'high',
+              reason:
+                TAG === 'zh'
+                  ? '横向对比几个供应商，给出可比较的结论'
+                  : 'Compare several vendors side by side and reach a conclusion',
+            },
           ],
         }),
       })
@@ -345,7 +372,7 @@ async function main() {
     await atlas.click()
     await page.evaluate(() => window.__film.click())
     await page.waitForTimeout(1500)
-    await highlight('资料库')
+    await highlight(PROPOSAL_LABEL)
     await sleep(1700)
     await clearHighlight()
     await hush()

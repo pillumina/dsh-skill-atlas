@@ -6,7 +6,7 @@ const INSTALL = 'dsh plugin --profile desktop add github:pillumina/dsh-skill-atl
 const VIDEO = staticFile('scripts/capture/remotion/out/flow-film.mp4')
 /** 25 fps, matching the recording. */
 const FPS = 25
-const FLOW_FRAMES = 526
+const FLOW_FRAMES = 528
 const INTRO = 75
 const OUTRO = 100
 

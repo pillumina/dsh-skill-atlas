@@ -174,12 +174,18 @@ write(path.join(atlasDir, 'state.json'), {
   misses: ['简历模板', '客户跟进邮件', 'ppt 母版', '竞品对比表'],
   proposals: [
     {
-      label: '资料库',
-      description: '把实验记录和历史笔记收成一处可检索的资料库',
+      label: locale === 'en' ? 'Library' : '资料库',
+      description:
+        locale === 'en'
+          ? 'One searchable place for experiment logs and old notes'
+          : '把实验记录和历史笔记收成一处可检索的资料库',
       parent: null,
       skills: proposalSkills,
       signature: [...proposalSkills].sort().join('|'),
-      reason: '两个都以归档为目的，现有类别都不贴切',
+      reason:
+        locale === 'en'
+          ? 'Both are archival; no category fits'
+          : '两个都以归档为目的，现有类别都不贴切',
     },
   ],
   taxonomyChecked: [...proposalSkills].sort().join('|'),

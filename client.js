@@ -159,6 +159,7 @@ window.__ModuleLoader__.load({
       [/^类别「(.*)」已存在$/, (m) => `Category "${m[1]}" already exists`],
       [/^「(.*)」没有匹配。模型原话：(.*)$/, (m) => `No match for "${m[1]}". Model said: ${m[2]}`],
       [/^「(.*)」→ (.*)$/, (m) => `"${m[1]}" → ${m[2]}`],
+      [/^\+ 在「(.*)」下新建子类$/, (m) => `+ New subcategory under "${m[1]}"`],
       [/^\+ 在「(.*)」下新建$/, (m) => `+ New under "${m[1]}"`],
       [/^为 (.*) 添加别名$/, (m) => `Add alias for ${m[1]}`],
       [/^(.*) 的类别$/, (m) => `Category for ${m[1]}`],
@@ -1010,6 +1011,7 @@ window.__ModuleLoader__.load({
 .atlas-newcat-parent{flex:none;max-width:88px;height:26px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-size:11.5px}
 .atlas-newcat-ok{flex:none;height:26px;width:26px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);cursor:pointer}
 .atlas-newcat-ghost{width:100%;margin-top:6px;padding:7px 10px;border:1px dashed var(--dsw-alias-border-l1);border-radius:7px;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer;text-align:left;font-size:12.5px}
+.atlas-newcat-ghost.is-sub{margin-top:4px;border-style:none;padding-left:22px;font-size:12px;opacity:.8}
 .atlas-newcat-ghost:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-brand-primary)}
 .atlas-list{flex:1;min-width:0;overflow:auto;padding:12px 18px 28px}
 .atlas-filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 2px 10px}
@@ -1992,19 +1994,36 @@ window.__ModuleLoader__.load({
                         .map((category) => h('option', { key: category.id, value: category.id }, category.label)),
                     ),
                   )
-                : h(
-                    'button',
-                    {
-                      className: 'atlas-newcat-ghost',
-                      onClick: () => {
-                        setNewParent(activeCategory !== null && typeof activeCategory.parent !== 'string' ? activeCategory.id : null)
-                        setCreating(true)
+                : [
+                    h(
+                      'button',
+                      {
+                        key: 'new-top',
+                        className: 'atlas-newcat-ghost',
+                        onClick: () => {
+                          setNewParent(null)
+                          setCreating(true)
+                        },
                       },
-                    },
-                    activeCategory !== null && typeof activeCategory.parent !== 'string'
-                      ? `+ 在「${activeCategory.label}」下新建`
-                      : '+ 新建类别',
-                  ),
+                      '+ 新建类别',
+                    ),
+                    activeCategory !== null
+                    && activeCategory.id !== 'misc'
+                    && typeof activeCategory.parent !== 'string'
+                      ? h(
+                          'button',
+                          {
+                            key: 'new-child',
+                            className: 'atlas-newcat-ghost is-sub',
+                            onClick: () => {
+                              setNewParent(activeCategory.id)
+                              setCreating(true)
+                            },
+                          },
+                          `+ 在「${activeCategory.label}」下新建子类`,
+                        )
+                      : null,
+                  ],
             ),
             h(
               'div',

@@ -1,6 +1,6 @@
 # Skill Atlas
 
-[简体中文](./README.zh-CN.md)
+[Chinese](./README.zh-CN.md)
 
 A category-first skill browser for DeepSeek Harness. It adds a **skill category layer to the `/` menu**, a **maintenance panel** behind a sidebar icon, and a **settings page** for every model-backed feature. The point: knowing "it's a design skill" should be enough to find it.
 
@@ -10,11 +10,11 @@ The UI follows the DeepSeek Harness locale. Chinese and English are both shipped
 
 ## Features
 
-- **Categories in `/`** — 设计 / 文档 / 写作 / 工程 / 方法 / 调研 / 会话, drilled in place with breadcrumbs; the flat name list stays where it was.
-- **常用 and 收藏** — pinned and recently used skills float above the taxonomy; favorites get their own pseudo-category.
-- **Semantic fallback** — when a typed query matches nothing literally, one model call guesses a candidate ("可能是在找…"). Cached for 24h, throttled to one call per 8 seconds.
+- **Categories in `/`** — Design / Docs / Writing / Engineering / Method / Research / Sessions, drilled in place with breadcrumbs; the flat name list stays where it was.
+- **Frequent and Pinned** — pinned and recently used skills float above the taxonomy; pinned skills also get their own pseudo-category.
+- **Semantic fallback** — when a typed query matches nothing literally, one model call guesses a candidate ("Maybe you mean…"). Cached for 24h, throttled to one call per 8 seconds.
 - **Zero-perception classification** — new skills are classified and given Chinese aliases by the configured default model. Undecided ones retry after 24h.
-- **Category proposals** — when existing categories cannot hold a batch of skills, the model suggests a new one. Nothing is created until you press "创建并归类".
+- **Category proposals** — when existing categories cannot hold a batch of skills, the model suggests a new one. Nothing is created until you press "Create and file".
 - **Hidden skills** — hide a skill from every `/` surface without deleting files; a filter chip brings them back.
 - **Maintenance panel** — filters (all / pinned / used / unused / hidden), token search, sort, inline rename, aliases, subcategories, pin, hide.
 - **`find_skill` tool** — lets the agent search skills that are normally invisible to it (`disable-model-invocation`), and recommend a slash command instead of invoking it.

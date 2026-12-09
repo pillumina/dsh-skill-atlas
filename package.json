@@ -1,0 +1,60 @@
+{
+  "name": "dsh-skill-atlas",
+  "version": "0.9.2",
+  "private": true,
+  "type": "module",
+  "description": "Category-first skill discovery for DeepSeek Harness: a category layer in the / menu, a maintenance panel, zero-perception classification, and a find_skill tool for the agent.",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "catalog.json",
+    "cordis.patch.yml",
+    "tools",
+    "icon.svg",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "license": "MIT",
+  "author": "pillumina",
+  "icon": "icon.svg",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pillumina/dsh-skill-atlas.git"
+  },
+  "homepage": "https://github.com/pillumina/dsh-skill-atlas#readme",
+  "bugs": {
+    "url": "https://github.com/pillumina/dsh-skill-atlas/issues"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "skills",
+    "slash-menu",
+    "skill-discovery",
+    "skill-management"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check index.js && node --check client.js"
+  }
+}

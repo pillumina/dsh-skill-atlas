@@ -1,0 +1,72 @@
+# Skill Atlas
+
+[简体中文](./README.zh-CN.md)
+
+A category-first skill browser for DeepSeek Harness. It adds a **skill category layer to the `/` menu**, a **maintenance panel** behind a sidebar icon, and a **settings page** for every model-backed feature. The point: knowing "it's a design skill" should be enough to find it.
+
+## Features
+
+- **Categories in `/`** — 设计 / 文档 / 写作 / 工程 / 方法 / 调研 / 会话, drilled in place with breadcrumbs; the flat name list stays where it was.
+- **常用 and 收藏** — pinned and recently used skills float above the taxonomy; favorites get their own pseudo-category.
+- **Semantic fallback** — when a typed query matches nothing literally, one model call guesses a candidate ("可能是在找…"). Cached for 24h, throttled to one call per 8 seconds.
+- **Zero-perception classification** — new skills are classified and given Chinese aliases by the configured default model. Undecided ones retry after 24h.
+- **Category proposals** — when existing categories cannot hold a batch of skills, the model suggests a new one. Nothing is created until you press "创建并归类".
+- **Hidden skills** — hide a skill from every `/` surface without deleting files; a filter chip brings them back.
+- **Maintenance panel** — filters (all / pinned / used / unused / hidden), token search, sort, inline rename, aliases, subcategories, pin, hide.
+- **`find_skill` tool** — lets the agent search skills that are normally invisible to it (`disable-model-invocation`), and recommend a slash command instead of invoking it.
+- **Settings page** — AI master switch, per-feature toggles, model override, daily call budget, token usage, `find_skill` telemetry, last semantic attempt.
+- **Skill updates** — `tools/update-skills.mjs` updates copied skills from four git sources with baseline hashes, backups, and an explicit `--force` gate.
+
+## Install
+
+```bash
+# from a local checkout
+dsh plugin --profile desktop add /path/to/dsh-skill-atlas
+```
+
+Or in the GUI: **Plugins → Add plugin → local directory**. Restart DSH once (`install_bundle` needs it).
+
+## Data
+
+Everything lives in `~/.dsh/skill-atlas/`:
+
+| File | Purpose |
+|---|---|
+| `catalog.json` | The truth: categories, aliases, pins, hidden flags |
+| `config.json` | AI switches, model override, daily limit |
+| `state.json` | Daily calls/tokens, misses, proposals, caches |
+| `usage.json` | Last-used timestamps derived from session logs |
+| `provenance.json` | Baseline hashes for `tools/update-skills.mjs` |
+
+Host routes are read/write over `/api/skill-atlas/*`; writes are validated and revision-checked, and never touch any `SKILL.md`.
+
+## Update copied skills
+
+```bash
+node tools/update-skills.mjs --check          # read-only report
+node tools/update-skills.mjs --pull --check   # pull sources first
+node tools/update-skills.mjs --adopt          # baseline skills that already match upstream
+node tools/update-skills.mjs --apply          # update only verified-stale copies, after a backup
+node tools/update-skills.mjs --apply --force a,b   # explicit override, still backed up
+```
+
+Plugin-provided skills (guizang) follow the plugin version; bundled ones (office, dsh-doc) follow the app version.
+
+## Development
+
+```bash
+npm test          # node --test test/*.test.mjs
+npm run check     # syntax check for both halves
+```
+
+`client.js` is a hand-written browser module wrapped in `window.__ModuleLoader__.load`; `index.js` is the host half (Cordis plugin). No build step.
+
+## Known trade-offs
+
+- No in-panel SKILL.md viewer: the body is agent instructions, and the panel is a low-frequency surface.
+- One primary category per skill; secondary meaning comes from aliases.
+- Two levels maximum: parent and child. A child that grows should be promoted, not nested deeper.
+
+## License
+
+MIT

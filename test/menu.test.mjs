@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { loadSource, request, sleep } from './helpers.mjs'
+
+test('root rows: 常用, 收藏, top categories; hidden and children stay out', async () => {
+  const { source } = await loadSource()
+  const rows = await source.candidates({ sessionId: 's1' }, request(''))
+  const names = rows.map((row) => row.name)
+
+  assert.ok(names.includes('ui-skill'), 'pinned skill appears in 常用')
+  assert.ok(names.includes('paper-write'), 'recently used skill appears')
+  assert.ok(names.includes('收藏'), 'favorites pseudo-category exists')
+  assert.ok(names.includes('设计'))
+  assert.ok(names.includes('科研'))
+  assert.ok(!names.includes('科研写作'), 'a child category is not a root row')
+  assert.ok(!names.includes('hidden-skill'), 'hidden skills are filtered out')
+  assert.ok(!names.includes('工程'), 'a category whose only skill is hidden disappears')
+  assert.ok(names.includes('未分类'), 'unclassified skills are surfaced')
+})
+
+test('drill: parent shows children then its own skills; child shows skills', async () => {
+  const { source } = await loadSource()
+  const parent = await source.candidates({ sessionId: 's1' }, request('kexue'))
+  assert.deepEqual(
+    parent.map((row) => row.name),
+    ['科研写作', 'paper-plot'],
+    'child first, direct skills after',
+  )
+
+  const child = await source.candidates({ sessionId: 's1' }, request('kexue-writing'))
+  assert.deepEqual(child.map((row) => row.name), ['paper-write'])
+})
+
+test('favorites pseudo-category lists every pinned skill', async () => {
+  const { source } = await loadSource()
+  const rows = await source.candidates({ sessionId: 's1' }, request('__fav__'))
+  assert.deepEqual(rows.map((row) => row.name), ['ui-skill'])
+  const crumbs = source.header({ sessionId: 's1' }, { query: '__fav__', drilled: true })
+  assert.deepEqual(crumbs.map((crumb) => crumb.label), ['全部类别', '收藏'])
+})
+
+test('breadcrumb walks the full parent chain', async () => {
+  const { source } = await loadSource()
+  // The header reads the cached catalog, which the first candidate call fills.
+  await source.candidates({ sessionId: 's1' }, request('kexue-writing'))
+  const crumbs = source.header({ sessionId: 's1' }, { query: 'kexue-writing', drilled: true })
+  assert.deepEqual(crumbs.map((crumb) => crumb.label), ['全部类别', '科研', '科研写作'])
+})
+
+test('alias hit finds a hidden skill names nothing', async () => {
+  const { source } = await loadSource({ config: { ai: false, semanticSearch: false, autoClassify: false, assist: false } })
+  const hidden = await source.candidates({ sessionId: 's1' }, request('藏起来'))
+  assert.equal(hidden.length, 0)
+  const alias = await source.candidates({ sessionId: 's1' }, request('界面'))
+  assert.deepEqual(alias.map((row) => row.name), ['ui-skill'])
+})
+
+test('semantic fallback: waiting row, then the guessed candidate', async () => {
+  const { source } = await loadSource()
+  const first = await source.candidates({ sessionId: 's1' }, request('做网页'))
+  assert.equal(first.length, 1)
+  assert.equal(first[0].name, '正在按意图查找…')
+
+  await sleep(1100)
+  const second = await source.candidates({ sessionId: 's1' }, request('做网页'))
+  assert.equal(second.length, 1)
+  assert.equal(second[0].name, 'ui-skill')
+  assert.equal(second[0].section, '可能是在找')
+})
+
+test('a broken catalog shows a visible row instead of an empty group', async () => {
+  const { source } = await loadSource({ catalogFails: true })
+  const rows = await source.candidates({ sessionId: 's1' }, request(''))
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].name, 'Skill Atlas 不可用')
+})

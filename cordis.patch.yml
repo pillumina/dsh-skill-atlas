@@ -1,0 +1,5 @@
+# Skill atlas: a category-first group at the top of the '/' menu.
+- insert:
+    - id: dsh-skill-atlas
+      name: dsh-skill-atlas
+      config: {}

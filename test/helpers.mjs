@@ -77,9 +77,9 @@ export async function loadSource(options = {}) {
   const loads = []
   globalThis.window.__ModuleLoader__.load = (cfg) => loads.push(cfg)
 
-  globalThis.fetch = async (url) => {
+  globalThis.fetch = async (url, init) => {
     const target = String(url)
-    calls.push(target)
+    calls.push({ url: target, body: init?.body ?? null })
     const json = (value) => ({ ok: true, json: async () => value })
     if (target.includes('/config')) return json(config)
     if (target.includes('/usage')) return json(usage)

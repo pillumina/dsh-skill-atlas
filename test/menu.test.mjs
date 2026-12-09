@@ -91,3 +91,30 @@ test('an English locale translates the menu, the crumbs and the sections', async
   const crumbs = source.header({ sessionId: 's1' }, { query: 'kexue-writing', drilled: true })
   assert.deepEqual(crumbs.map((crumb) => crumb.label), ['All categories', '科研', '科研写作'])
 })
+
+test('semantic candidates come from character overlap, not an alphabet slice', async () => {
+  const catalog = {
+    version: 1,
+    categories: [{ id: 'deliver', label: '文档' }, { id: 'misc', label: '未分类' }],
+    skills: { 'web-skill': { cat: 'deliver', aliases: ['网页'] }, 'aaa-skill': { cat: 'deliver' } },
+  }
+  const skills = [
+    { name: 'web-skill', description: 'render pages' },
+    { name: 'aaa-skill', description: 'sorts first alphabetically' },
+  ]
+  const { source, calls } = await loadSource({
+    catalog,
+    skills,
+    config: { ai: true, semanticSearch: true, autoClassify: false, assist: false },
+  })
+  const first = await source.candidates({ sessionId: 's1' }, request('做网'))
+  assert.equal(first[0].name, '正在按意图查找…')
+  await sleep(1100)
+  const semantic = calls.find((call) => call.url.includes('/semantic'))
+  assert.ok(semantic, 'a semantic request was sent')
+  const body = JSON.parse(semantic.body)
+  assert.ok(
+    body.candidates.some((candidate) => candidate.name === 'web-skill'),
+    'the candidate list contains the char-overlap skill',
+  )
+})

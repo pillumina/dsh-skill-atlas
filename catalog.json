@@ -874,6 +874,13 @@
         "skill sync"
       ]
     },
+    "skill-update": {
+      "cat": "meta",
+      "aliases": [
+        "更新技能",
+        "skill 更新"
+      ]
+    },
     "statechart": {
       "cat": "eng",
       "aliases": [

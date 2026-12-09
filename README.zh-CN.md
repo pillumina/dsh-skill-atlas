@@ -20,7 +20,7 @@
 
 host 侧注册了一个 `find_skill` 工具（`ctx.tools.register`，带 output schema）。模型可以按"用户想做的事"查全部已安装 skill——包括 74 个 `disable-model-invocation`、模型通常看不见的 user-only skill——返回名字、类别、说明和可直接输入的 `/命令`。
 
-它只做推荐，不能替用户调用 user-only skill；中文按二元组匹配，所以「把文章排成网页」能命中 `guizang-page-skill`。
+它只做推荐，不能替用户调用 user-only skill；中文按二元组匹配，所以一句口语描述就能命中相应的 skill。
 - 侧栏「Skill Atlas」图标打开维护面板：收藏、改类别、增删别名、新建类别
 
 ## 面板
@@ -80,6 +80,13 @@ dsh plugin --profile desktop add /path/to/dsh-skill-atlas
 - AI 增强开启且配置了默认模型时，新 skill 会在后台分批归类，不需要再操作。
 - AI 关闭或没有默认模型时，跑一次 `/skill-sync` 手动归类。
 
+## 内置 skill
+
+装插件会同时注册两个 user-invocable skill：
+
+- `/skill-sync`：把未分类的 skill 归进类别，现有类别都装不下时提议新建
+- `/skill-update`：从 4 个 git 来源更新已装副本，带基线哈希、备份和显式 `--force`
+
 ## 结构
 
 | 路径 | 作用 |
@@ -101,7 +108,7 @@ dsh plugin --profile desktop add /path/to/dsh-skill-atlas
 直接编辑 `~/.dsh/skill-atlas/catalog.json`：
 
 ```json
-"guizang-ppt-skill": { "cat": "deliver", "aliases": ["网页 ppt", "幻灯片"], "pinned": true }
+"some-skill": { "cat": "deliver", "aliases": ["别名一", "别名二"], "pinned": true }
 ```
 
 `cat` 取 8 个固定 id 之一（见 `catalog.json` 的 `categories`），`aliases` 是用户会怎么叫它，
@@ -178,7 +185,7 @@ node tools/update-skills.mjs --apply --force a,b   # 用户点名时才允许覆
 - 上游删除 → 只报告，不动本地
 - 安装位置是软链、或路径越界 → 跳过
 - 备份落在 `~/.dsh/skills-backup/<时间戳>/<name>`
-- guizang 的 skill 跟插件版本走，office/dsh-doc 跟应用版本走，不经这个脚本
+- 其他插件随包提供的 skill 跟那个插件版本走，应用内置的 skill 跟应用版本走，都不经这个脚本
 
 ## 排序
 

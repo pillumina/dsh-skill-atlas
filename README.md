@@ -65,7 +65,14 @@ node tools/update-skills.mjs --apply          # update only verified-stale copie
 node tools/update-skills.mjs --apply --force a,b   # explicit override, still backed up
 ```
 
-Plugin-provided skills (guizang) follow the plugin version; bundled ones (office, dsh-doc) follow the app version.
+Skills shipped by other plugins follow that plugin's version; skills that come with the app follow the app version. Only copied skills are managed here.
+
+## Bundled skills
+
+Installing the plugin also registers two user-invocable skills:
+
+- `/skill-sync` — files uncategorized skills into categories, and proposes a new category when nothing fits.
+- `/skill-update` — updates copied skills from four git sources with baseline hashes, backups and an explicit `--force` gate.
 
 ## Development
 

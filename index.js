@@ -22,6 +22,7 @@ import { spawn } from 'node:child_process'
 import { mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 export const name = 'dsh-skill-atlas'
 
@@ -417,6 +418,76 @@ async function catalogRevision() {
     return `${info.mtimeMs}:${info.size}`
   } catch {
     return '0:0'
+  }
+}
+
+const BUNDLED_SKILLS_ROOT = fileURLToPath(new URL('./skills/', import.meta.url))
+
+function parseBundledSkill(text) {
+  const match = /^---\n([\s\S]*?)\n---\n?/.exec(text)
+  if (match === null) return null
+  const field = (key) => {
+    const line = new RegExp('^' + key + ':\\s*(.+)$', 'm').exec(match[1])
+    return line === null ? '' : line[1].trim().replace(/^["']|["']$/g, '')
+  }
+  const name = field('name')
+  const description = field('description')
+  if (name === '' || description === '') return null
+  return {
+    name,
+    description,
+    modelInvocable: field('disable-model-invocation') !== 'true',
+    body: text.slice(match[0].length),
+  }
+}
+
+/** List the skills shipped inside this package (skills/<name>/SKILL.md). */
+async function listBundledSkills() {
+  const skills = []
+  let entries
+  try {
+    entries = await readdir(BUNDLED_SKILLS_ROOT, { withFileTypes: true })
+  } catch {
+    return skills
+  }
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue
+    const dir = join(BUNDLED_SKILLS_ROOT, entry.name)
+    try {
+      const parsed = parseBundledSkill(await readFile(join(dir, 'SKILL.md'), 'utf8'))
+      if (parsed !== null) skills.push({ ...parsed, dir, file: join(dir, 'SKILL.md') })
+    } catch {
+      /* a directory without a readable SKILL.md is not a skill */
+    }
+  }
+  return skills
+}
+
+/** Register the bundled skills so installing the plugin is enough. */
+function createBundledSkillProvider() {
+  return {
+    name: 'skill-atlas',
+    async list() {
+      return (await listBundledSkills()).map((skill) => ({
+        name: skill.name,
+        description: skill.description,
+        path: skill.file,
+        invocation: { modelInvocable: skill.modelInvocable, userInvocable: true },
+        source: 'bundled',
+        provider: 'skill-atlas',
+        rank: 600,
+        locator: skill.dir,
+        resourceBase: { kind: 'directory', path: skill.dir },
+      }))
+    },
+    async get(candidate) {
+      const skill = (await listBundledSkills()).find(
+        (item) => item.dir === candidate.locator && item.name === candidate.name,
+      )
+      if (skill === undefined) return undefined
+      const { rank, locator, ...summary } = candidate
+      return { ...summary, content: skill.body }
+    },
   }
 }
 
@@ -1330,6 +1401,14 @@ export function apply(ctx) {
     })
     return () => disposeFiber(fiber)
   }, 'dsh-skill-atlas: find_skill tool')
+
+  ctx.effect(() => {
+    const fiber = ctx.inject(['skills'], (scope) => {
+      if (typeof scope.skills?.registerProvider !== 'function') return () => {}
+      return scope.skills.registerProvider(() => createBundledSkillProvider())
+    })
+    return () => disposeFiber(fiber)
+  }, 'dsh-skill-atlas: bundled skills')
 
   // First passes run off the apply path, so plugin start stays cheap.
   const bootTimers = [

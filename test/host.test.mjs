@@ -18,6 +18,7 @@ const { apply } = await import(pathToFileURL(path.join(repoRoot, 'index.js')).hr
 const routes = new Map()
 const tools = new Map()
 let modelCalls = 0
+let providerFactory = null
 
 function reply(system) {
   if (system.includes('分类体系设计者')) {
@@ -53,6 +54,12 @@ apply({
             routes.set(config.path, config)
             return () => {}
           },
+        },
+      },
+      skills: {
+        registerProvider(factory) {
+          providerFactory = factory
+          return () => {}
         },
       },
       tools: {
@@ -164,6 +171,17 @@ test('reset-stats clears find_skill telemetry but keeps the daily budget', async
   await post('/api/skill-atlas/reset-stats', {})
   const usageAfter = await call('/api/skill-atlas/usage')
   assert.equal(usageAfter.body.stats.calls, usageBefore.body.stats.calls)
+})
+
+test('bundled skills are registered with the package', async () => {
+  assert.ok(providerFactory, 'a skill provider was registered')
+  const provider = providerFactory()
+  const list = await provider.list()
+  assert.deepEqual(list.map((skill) => skill.name).sort(), ['skill-sync', 'skill-update'])
+  assert.equal(list[0].source, 'bundled')
+  assert.equal(list[0].invocation.modelInvocable, false)
+  const detailed = await provider.get(list[0])
+  assert.ok(detailed.content.includes('#'))
 })
 
 test('find_skill never returns a hidden skill', async () => {

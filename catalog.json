@@ -341,38 +341,6 @@
         "追问"
       ]
     },
-    "guizang-page-skill": {
-      "cat": "deliver",
-      "aliases": [
-        "排版",
-        "单页网页",
-        "长图"
-      ]
-    },
-    "guizang-ppt-skill": {
-      "cat": "deliver",
-      "aliases": [
-        "网页 ppt",
-        "幻灯片",
-        "杂志风"
-      ]
-    },
-    "guizang-social-card-skill": {
-      "cat": "design",
-      "aliases": [
-        "小红书",
-        "卡片",
-        "实况照片",
-        "公众号封面"
-      ]
-    },
-    "guizang-voice": {
-      "cat": "writing",
-      "aliases": [
-        "语气档案",
-        "我的口吻"
-      ]
-    },
     "handoff": {
       "cat": "meta",
       "aliases": [

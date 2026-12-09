@@ -64,7 +64,7 @@ disable-model-invocation: true
 ## 边界
 
 - 只管 4 个 git 来源：`mattpocock-skills`、`ibelick-skills`、`ponytail`、`aico-ppt`
-- **guizang 的 4 个 skill 跟插件版本走**，`office` / `dsh-doc` 跟应用版本走，不要用这个脚本碰它们
+- **插件随包提供的 skill 跟插件版本走**，应用内置的 skill 跟应用版本走，不要用这个脚本碰它们
 - 没有来源记录的已装 skill 不会出现在报告里；想纳入，先从对应仓库重新导入一次
 - 脚本从不删除 skill；`upstream-missing` 只报告
 - 用户没确认前不要执行 `--apply`；任何 `--force` 都必须来自用户点名

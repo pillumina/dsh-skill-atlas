@@ -53,8 +53,6 @@ async function main() {
   const roots = [
     join(DSH_HOME, 'skills'),
     join(homedir(), '.agents', 'skills'),
-    join(DSH_HOME, 'profiles', 'desktop', 'node_modules', 'dsh-guizang-design', 'skills'),
-    join(DSH_HOME, 'profiles', 'desktop', 'node_modules', 'dsh-guizang-design', 'own-skills'),
   ]
   const found = new Set()
   for (const root of roots) {

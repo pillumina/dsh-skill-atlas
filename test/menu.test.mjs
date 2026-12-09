@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { loadSource, request, sleep } from './helpers.mjs'
+import { loadSource, request } from './helpers.mjs'
 
 test('root rows: 常用, 收藏, top categories; hidden and children stay out', async () => {
   const { source } = await loadSource()
@@ -55,22 +55,16 @@ test('alias hit finds a hidden skill names nothing', async () => {
   assert.deepEqual(alias.map((row) => row.name), ['ui-skill'])
 })
 
-test('semantic fallback: waiting row, then the guessed candidate', async () => {
+test('semantic fallback resolves inside the same candidates call', async () => {
   const { source } = await loadSource()
-  let notified = 0
-  source.subscribeLexicon({ sessionId: 's1' }, () => {
-    notified += 1
-  })
-  const first = await source.candidates({ sessionId: 's1' }, request('做网页'))
-  assert.equal(first.length, 1)
-  assert.equal(first[0].name, '正在按意图查找…')
+  const rows = await source.candidates({ sessionId: 's1' }, request('做网页'))
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].name, 'ui-skill')
+  assert.equal(rows[0].section, '可能是在找')
 
-  await sleep(1100)
-  assert.ok(notified > 0, 'the controller gets a lexicon notification to repoll')
-  const second = await source.candidates({ sessionId: 's1' }, request('做网页'))
-  assert.equal(second.length, 1)
-  assert.equal(second[0].name, 'ui-skill')
-  assert.equal(second[0].section, '可能是在找')
+  // The answer is cached: a second identical query does not call the model.
+  const again = await source.candidates({ sessionId: 's1' }, request('做网页'))
+  assert.equal(again.length, 1)
 })
 
 test('a broken catalog shows a visible row instead of an empty group', async () => {
@@ -112,9 +106,7 @@ test('semantic candidates come from character overlap, not an alphabet slice', a
     skills,
     config: { ai: true, semanticSearch: true, autoClassify: false, assist: false },
   })
-  const first = await source.candidates({ sessionId: 's1' }, request('做网'))
-  assert.equal(first[0].name, '正在按意图查找…')
-  await sleep(1100)
+  await source.candidates({ sessionId: 's1' }, request('做网'))
   const semantic = calls.find((call) => call.url.includes('/semantic'))
   assert.ok(semantic, 'a semantic request was sent')
   const body = JSON.parse(semantic.body)
@@ -134,8 +126,6 @@ test('semantic fallback can surface several candidates, best first', async () =>
       ],
     },
   })
-  await source.candidates({ sessionId: 's1' }, request('做网页'))
-  await sleep(1100)
   const rows = await source.candidates({ sessionId: 's1' }, request('做网页'))
   assert.deepEqual(rows.map((row) => row.name), ['ui-skill', 'paper-write'])
   assert.equal(rows[0].section, '可能是在找')

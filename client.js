@@ -346,13 +346,10 @@ window.__ModuleLoader__.load({
     let configPending = null
     /** query → { at, match }; a repeated query never pays for a second call. */
     const semanticCache = new Map()
-    const semanticInflight = new Set()
-    const semanticTried = new Set()
+    const semanticInflight = new Map()
     const missedQueries = new Set()
     /** @type {Map<string, Set<() => void>>} */
     const lexiconListeners = new Map()
-    let semanticTimer = null
-    let semanticTimerQuery = ''
     let lastSemanticAt = 0
     // IME composition: while pinyin is being composed the composer's value is
     // "zuo", not "做". Looking that up wastes a model call and caches a miss.
@@ -521,51 +518,54 @@ window.__ModuleLoader__.load({
       }, 800)
     }
 
-    /** Debounced so a burst of keystrokes costs at most one call. */
-    function scheduleSemantic(sessionId, file, all, query) {
-      const sameQuery = semanticTimerQuery === query
-      if (sameQuery && (semanticTimer !== null || semanticInflight.has(normalize(query)))) return true
-      if (Date.now() - lastSemanticAt < 3_000) return false
-      semanticTimerQuery = query
-      if (semanticTimer !== null) clearTimeout(semanticTimer)
-      semanticTimer = setTimeout(() => {
-        semanticTimer = null
-        lastSemanticAt = Date.now()
-        const key = normalize(query)
-        if (semanticCache.has(key) || semanticInflight.has(key)) return
-        semanticInflight.add(key)
-        const candidates = prefilterSkills(file, all, query).map((skill) => ({
-          name: skill.name,
-          cat: categoryOf(file, skill.name),
-          description: String(skill.description ?? '').slice(0, 120),
-        }))
-        fetch(SEMANTIC_ROUTE, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ query, candidates }),
-        })
-          .then((response) => (response.ok ? response.json() : null))
-          .then((value) => {
-            // A transport or route failure is not an answer: leave the query
-            // retryable instead of blanking it for the rest of the session.
-            if (value === null || value === undefined) return
-            const matches = Array.isArray(value.matches)
-              ? value.matches
-              : value.match
-                ? [value.match]
-                : []
-            semanticCache.set(key, { at: Date.now(), matches })
-            semanticTried.add(key)
+    /**
+     * Resolve a zero-hit query inside the same candidates call that asked for
+     * it. The menu re-renders when the promise settles, so the result cannot be
+     * lost to a missed repoll. The controller aborts in-flight candidates on a
+     * new keystroke, and the fetch is aborted with it.
+     */
+    async function resolveSemantic(sessionId, file, all, query, signal) {
+      const key = normalize(query)
+      const cached = semanticCache.get(key)
+      if (cached !== undefined && Date.now() - cached.at < 10 * 60_000) {
+        return cached.matches.length === 0 ? [] : cached.matches.map(semanticRow)
+      }
+      const existing = semanticInflight.get(key)
+      if (existing !== undefined) return existing
+      if (signal?.aborted === true) return []
+      if (Date.now() - lastSemanticAt < 3_000) return []
+      lastSemanticAt = Date.now()
+      const controller = new AbortController()
+      const onAbort = () => controller.abort()
+      signal?.addEventListener('abort', onAbort, { once: true })
+      const task = (async () => {
+        try {
+          const candidates = prefilterSkills(file, all, query).map((skill) => ({
+            name: skill.name,
+            cat: categoryOf(file, skill.name),
+            description: String(skill.description ?? '').slice(0, 120),
+          }))
+          const response = await fetch(SEMANTIC_ROUTE, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ query, candidates }),
+            signal: controller.signal,
           })
-          .catch(() => {})
-          .finally(() => {
-            semanticInflight.delete(key)
-            notifyLexicon(sessionId)
-            // The controller may still be mid-edit; one more poll a moment
-            // later makes the row appear even if the first one raced.
-            setTimeout(() => notifyLexicon(sessionId), 250)
-          })
-      }, 700)
+          if (!response.ok) return []
+          const value = await response.json()
+          const matches = Array.isArray(value?.matches) ? value.matches : value?.match ? [value.match] : []
+          // A miss is an answer too: cache it so retyping does not re-pay.
+          semanticCache.set(key, { at: Date.now(), matches })
+          return matches.length === 0 ? [] : matches.map(semanticRow)
+        } catch {
+          return []
+        } finally {
+          semanticInflight.delete(key)
+          signal?.removeEventListener('abort', onAbort)
+        }
+      })()
+      semanticInflight.set(key, task)
+      return task
     }
 
     /** Pinned first, then most recently used, then name — a total order, never a partial one. */
@@ -785,26 +785,10 @@ window.__ModuleLoader__.load({
         const hits = aliasHits(file, all, query, order)
         if (hits.length > 0) return hits
         const key = normalize(query)
-        const cached = semanticCache.get(key)
-        if (cached !== undefined && Date.now() - cached.at < 10 * 60_000) {
-          // Show every cached candidate. The names came from this catalog, so
-          // no extra existence check is needed here.
-          if (cached.matches.length === 0) return []
-          return cached.matches.map(semanticRow)
-        }
         // Log the miss so the alias-suggestion pass can learn this wording.
         logMiss(query)
         if (key.length >= 2 && site !== null && site.ai === true && site.semanticSearch === true) {
-          if (semanticTried.has(key)) return []
-          if (scheduleSemantic(session.sessionId, file, all, query) === false) return []
-          return [
-            {
-              name: '正在按意图查找…',
-              description: '结果出来会自动替换这一行',
-              section: '可能是在找',
-              value: JSON.stringify({ kind: 'noop' }),
-            },
-          ]
+          return resolveSemantic(session.sessionId, file, all, query, request.signal)
         }
         return []
       }

@@ -21,6 +21,19 @@ let modelCalls = 0
 let providerFactory = null
 
 function reply(system) {
+  if (system.includes('design the category taxonomy')) {
+    return {
+      proposals: [
+        {
+          label: 'Lab tools',
+          description: 'experiments and data',
+          parent: null,
+          skills: ['paper-c', 'paper-d'],
+          reason: 'shared experimental theme',
+        },
+      ],
+    }
+  }
   if (system.includes('分类体系设计者')) {
     return {
       proposals: [
@@ -147,6 +160,26 @@ test('classify writes a missing skill once, then reports nothing to do', async (
   assert.equal(first.body.classified, 1)
   const second = await post('/api/skill-atlas/classify', { skills: [{ name: 'brand-new', description: 'x' }] })
   assert.equal(second.body.classified, 0)
+})
+
+test('an English reader gets an English proposal label', async () => {
+  const generated = await post('/api/skill-atlas/proposals', {
+    locale: 'en',
+    skills: [
+      { name: 'paper-c', description: 'lab runs' },
+      { name: 'paper-d', description: 'lab data' },
+    ],
+  })
+  const proposal = generated.body.proposals?.[0]
+  assert.equal(proposal?.label, 'Lab tools')
+
+  const accepted = await post('/api/skill-atlas/proposals/decide', {
+    signature: proposal.signature,
+    action: 'accept',
+  })
+  assert.equal(accepted.status, 200)
+  const catalog = (await call('/api/skill-atlas/catalog')).body.catalog
+  assert.ok(catalog.categories.some((category) => category.label === 'Lab tools'))
 })
 
 test('proposal accept creates the category and moves its skills', async () => {

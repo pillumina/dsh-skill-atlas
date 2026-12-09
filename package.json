@@ -1,6 +1,6 @@
 {
   "name": "dsh-skill-atlas",
-  "version": "0.9.14",
+  "version": "0.9.15",
   "private": true,
   "type": "module",
   "description": "Category-first skill discovery for DeepSeek Harness: a category layer in the / menu, a maintenance panel, zero-perception classification, and a find_skill tool for the agent.",

@@ -595,7 +595,7 @@ async function localSkillEntries() {
 
 /** The model writes aliases and labels in the reader's language. */
 function localeHint(body) {
-  return body?.locale === 'en' ? '\n\n输出语言：English。别名用英文，2-3 个词。' : ''
+  return body?.locale === 'en' ? '\n\nWrite every output string in English.' : ''
 }
 
 function rememberLocale(body) {
@@ -924,6 +924,38 @@ const ASSIST_SYSTEM = {
   ].join('\n'),
 }
 
+const AUTO_SYSTEM_PROMPT_EN = [
+  'You classify skills for DeepSeek Harness.',
+  'Given the category list and a batch of newly installed skills, pick one category per skill and write 2-3 short English aliases.',
+  'Rules:',
+  '1. cat must be one of the given ids; use misc when unsure, never force a fit.',
+  '2. Category labels are system-owned: never create, rename, or suggest a category.',
+  '3. An alias is how a user would refer to the skill in English (2-3 everyday words), not a translation of the description; never copy the name.',
+  '4. reason: at most 10 words explaining the choice.',
+  '5. Output JSON only, no prose, no code fences.',
+  'Format: {"assignments":[{"name":"skill","cat":"category-id","aliases":["Alias one","Alias two"],"reason":"why"}]}',
+].join('\n')
+
+const ASSIST_SYSTEM_EN = {
+  suggest: [
+    'You suggest aliases for DeepSeek Harness skills.',
+    'Below are searches that matched nothing, and the installed skills.',
+    'Suggest an alias only when a query is a common way to refer to a skill; never pad the list.',
+    'Aliases are 2-3 word English phrases; do not copy the skill name.',
+    'Output JSON only: {"suggestions":[{"skill":"name","alias":"alias","reason":"at most 10 words"}]}; an empty array when none.',
+  ].join('\n'),
+  duplicates: [
+    'You tidy DeepSeek Harness skills.',
+    'Find groups of skills that overlap and could be merged or archived. Do not list uncertain ones.',
+    'Output JSON only: {"groups":[{"skills":["a","b"],"reason":"at most 15 words"}]}; an empty array when none.',
+  ].join('\n'),
+  summary: [
+    'You inventory DeepSeek Harness skills.',
+    'In 3-5 sentences tell the user what capabilities they have and what matters most; then at most 3 tidy-up tips.',
+    'Output JSON only: {"summary":"...","tips":["..."]}.',
+  ].join('\n'),
+}
+
 const TAXONOMY_SYSTEM = [
   '你是 DeepSeek Harness 的分类体系设计者。',
   '给定现有类别，以及一批归不进任何类别的 skill，判断是否值得新增类别。',
@@ -935,9 +967,25 @@ const TAXONOMY_SYSTEM = [
   '5. 只输出 JSON：{"proposals":[{"label":"科研","description":"一句说明","parent":null,"skills":["a","b"],"reason":"不超过 20 字"}]}',
 ].join('\n')
 
+const TAXONOMY_SYSTEM_EN = [
+  'You design the category taxonomy for DeepSeek Harness.',
+  'Given the existing categories and a set of skills that fit none of them, decide whether a new category is warranted.',
+  'Rules:',
+  '1. Propose only when at least 2 skills share a theme and the existing categories clearly do not fit; otherwise return an empty array.',
+  '2. The label is 2-3 English words, one concept; no punctuation, quotes, or parentheticals.',
+  '3. parent must be a given category id or null; no new levels, never under a child.',
+  '4. skills must come from the given list and contain at least 2 entries.',
+  '5. Output JSON only: {"proposals":[{"label":"Lab tools","description":"one sentence","parent":null,"skills":["a","b"],"reason":"at most 10 words"}]}',
+].join('\n')
+
 function isProfessionalLabel(label) {
   if (typeof label !== 'string') return false
   const trimmed = label.trim()
+  if (/^[A-Za-z]/.test(trimmed)) {
+    if (trimmed.length > 32) return false
+    if (trimmed.split(/\s+/).length > 4) return false
+    return !/[「」『』《》"'“”()（）·]/.test(trimmed)
+  }
   if (trimmed.length < 2 || trimmed.length > 8) return false
   if (trimmed.includes('·')) return false
   return !/[「」『』《》"'“”()（）]/.test(trimmed)
@@ -1152,8 +1200,8 @@ export function apply(ctx) {
         const answer = await callAtlasModel(
           ctx,
           config,
-          AUTO_SYSTEM_PROMPT,
-          buildAutoMessage(current, batch) + (backgroundLocale === 'en' ? '\n\n输出语言：English。别名用英文，2-3 个词。' : ''),
+          backgroundLocale === 'en' ? AUTO_SYSTEM_PROMPT_EN : AUTO_SYSTEM_PROMPT,
+          buildAutoMessage(current, batch),
         )
         if (answer === null) return
         void recordUsage(answer.usage)
@@ -1307,7 +1355,8 @@ export function apply(ctx) {
           const state = await readState()
           const payload = { skills, misses: state.misses }
           if (!(await spendCall(config))) return jsonResponse(200, { enabled: true, budget: true, result: null })
-          const answer = await callAtlasModel(ctx, config, ASSIST_SYSTEM[kind], buildAssistMessage(kind, payload) + localeHint(body))
+          const system = body?.locale === 'en' ? ASSIST_SYSTEM_EN[kind] : ASSIST_SYSTEM[kind]
+          const answer = await callAtlasModel(ctx, config, system, buildAssistMessage(kind, payload) + localeHint(body))
           if (answer !== null) void recordUsage(answer.usage)
           const result = answer === null ? null : parseAssist(kind, answer.text, skills)
           return jsonResponse(200, { enabled: true, result })
@@ -1344,7 +1393,8 @@ export function apply(ctx) {
           const pending = pendingForAuto(catalog, skills).slice(0, AUTO_BATCH)
           if (pending.length === 0) return jsonResponse(200, { enabled: true, classified: 0 })
           if (!(await spendCall(config))) return jsonResponse(200, { enabled: true, budget: true, classified: 0 })
-          const answer = await callAtlasModel(ctx, config, AUTO_SYSTEM_PROMPT, buildAutoMessage(catalog, pending) + localeHint(body))
+          const system = body?.locale === 'en' ? AUTO_SYSTEM_PROMPT_EN : AUTO_SYSTEM_PROMPT
+          const answer = await callAtlasModel(ctx, config, system, buildAutoMessage(catalog, pending) + localeHint(body))
           if (answer !== null) void recordUsage(answer.usage)
           const assignments = answer === null
             ? []
@@ -1385,7 +1435,8 @@ export function apply(ctx) {
           }
           if (!(await spendCall(config))) return jsonResponse(200, { enabled: true, budget: true, proposals: [] })
           const user = `${buildTaxonomyCategories(catalog)}\n\n归不进任何类别的 skill：\n${skillLines(skills)}`
-          const answer = await callAtlasModel(ctx, config, TAXONOMY_SYSTEM, user + localeHint(body))
+          const system = body?.locale === 'en' ? TAXONOMY_SYSTEM_EN : TAXONOMY_SYSTEM
+          const answer = await callAtlasModel(ctx, config, system, user + localeHint(body))
           if (answer === null) return jsonResponse(200, { enabled: true, proposals: [] })
           void recordUsage(answer.usage)
           const proposals = parseProposals(answer.text, catalog.categories, miscNames)

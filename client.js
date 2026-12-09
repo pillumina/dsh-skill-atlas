@@ -148,7 +148,7 @@ window.__ModuleLoader__.load({
     const RULES = [
       [/^(\d+) 个 · (\d+) 收藏 · (\d+) 用过$/, (m) => `${m[1]} skills · ${m[2]} pinned · ${m[3]} used`],
       [/^(\d+) 个 · \/(.+)$/, (m) => `${m[1]} skills · /${m[2]}`],
-      [/^(\d+) 个待归类 · (.+)$/, (m) => `${m[1]} unclassified · ${m[2]}`],
+      [/^(\d+) 个待归类 · (.+)$/, (m) => `${m[1]} unclassified · ${tr(m[2])}`],
       [/^(\d+) 个$/, (m) => `${m[1]} skills`],
       [/^最近 (.+)$/, (m) => `Last ${m[1]}`],
       [/^读取失败：(.*)$/, (m) => `Failed to load: ${m[1]}`],
@@ -269,6 +269,13 @@ window.__ModuleLoader__.load({
       if (days < 30) return `${days} 天前`
       return `${Math.floor(days / 30)} 个月前`
     }
+
+    /**
+     * The "last used" phrase, in the interface's language. The rule table can
+     * only translate a string that starts with the Chinese word, so a row that
+     * begins with a pin mark kept its Chinese prefix in the English panel.
+     */
+    const lastUsedAt = (at) => (currentLang === 'en' ? `Last ${timeAgo(at)}` : `最近 ${timeAgo(at)}`)
 
     const formatTokens = (value) => {
       const number = Number(value) || 0
@@ -695,7 +702,7 @@ window.__ModuleLoader__.load({
       const meta = []
       if (file.skills?.[skill.name]?.pinned === true) meta.push('★')
       const last = order?.skills?.[skill.name]
-      if (typeof last === 'number' && last > 0) meta.push(`最近 ${timeAgo(last)}`)
+      if (typeof last === 'number' && last > 0) meta.push(lastUsedAt(last))
       const line = [...meta, description].filter((part) => part !== '').join(' · ').slice(0, 140)
       return {
         name: skill.name,
@@ -1712,7 +1719,7 @@ window.__ModuleLoader__.load({
             h(
               'div',
               { className: 'atlas-row-side' },
-              h('span', { className: 'atlas-used' }, entry.lastUsed > 0 ? `最近 ${timeAgo(entry.lastUsed)}` : '未用过'),
+              h('span', { className: 'atlas-used' }, entry.lastUsed > 0 ? lastUsedAt(entry.lastUsed) : '未用过'),
               h(
                 'select',
                 {
@@ -2258,7 +2265,7 @@ window.__ModuleLoader__.load({
           row(
             'find_skill 调用',
             stats?.skillTool?.calls > 0
-              ? `最近 ${timeAgo(stats.skillTool.lastAt)}：${stats.skillTool.lastQuery || '没有查询词'} → ${(stats.skillTool.lastResults ?? []).join('、') || '无结果'}`
+              ? `${lastUsedAt(stats.skillTool.lastAt)}${currentLang === 'en' ? ': ' : '：'}${stats.skillTool.lastQuery || (currentLang === 'en' ? 'no query' : '没有查询词')} → ${(stats.skillTool.lastResults ?? []).join('、') || (currentLang === 'en' ? 'no result' : '无结果')}`
               : '还没有被模型调用过。它没有界面入口，只能用这里的计数判断它是否真的有用。',
             h('button', { className: 'atlas-ai-btn', onClick: resetStats }, '清除统计'),
           ),

@@ -86,6 +86,18 @@ test('an English locale translates the menu, the crumbs and the sections', async
   const section = rows.find((row) => row.name === 'Design')?.section
   assert.equal(section, 'Categories')
 
+  // The last-used stamp is translated at the source: the rule table only
+  // reaches a string that starts with the Chinese word, so a pinned row kept
+  // its Chinese prefix in the English panel.
+  const used = await loadSource({
+    locale: 'en',
+    usage: { skills: { 'ui-skill': Date.now() - 3_600_000 } },
+  })
+  const pinned = (await used.source.candidates({ sessionId: 's1' }, request(''))).find(
+    (row) => row.name === 'ui-skill',
+  )
+  assert.ok(pinned.description.startsWith('★ · Last '), `expected an English stamp, got: ${pinned.description}`)
+
   await source.candidates({ sessionId: 's1' }, request('kexue-writing'))
   const crumbs = source.header({ sessionId: 's1' }, { query: 'kexue-writing', drilled: true })
   assert.deepEqual(crumbs.map((crumb) => crumb.label), ['All categories', '科研', '科研写作'])

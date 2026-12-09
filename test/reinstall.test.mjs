@@ -61,7 +61,7 @@ test('an existing catalog survives uninstall/reinstall and is repaired', async (
   const { catalog } = await response.json()
 
   assert.ok(catalog.skills['old-skill'], 'existing classifications are kept')
-  assert.equal(catalog.categories.find((category) => category.id === 'deliver').label, '文档', 'old label is not rewritten')
+  assert.equal(catalog.categories.find((category) => category.id === 'deliver').label, '交付', 'the old default label is migrated')
   assert.equal(catalog.categories.find((category) => category.id === 'legacy').parent, undefined, 'a legacy child of misc is hoisted')
   assert.equal(catalog.categories.find((category) => category.id === 'misc').label, '未分类')
 })

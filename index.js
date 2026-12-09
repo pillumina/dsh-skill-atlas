@@ -39,6 +39,9 @@ const PROPOSALS_ROUTE = '/api/skill-atlas/proposals'
 const PROPOSAL_DECIDE_ROUTE = '/api/skill-atlas/proposals/decide'
 const NO_STORE = { 'cache-control': 'no-store' }
 
+/** Set when the skills service is available; find_skill uses it to skip stubs. */
+let skillRegistry = null
+
 const DSH_HOME = process.env.DSH_HOME ?? join(homedir(), '.dsh')
 const CATALOG_PATH = join(DSH_HOME, 'skill-atlas', 'catalog.json')
 const USAGE_PATH = join(DSH_HOME, 'skill-atlas', 'usage.json')
@@ -189,6 +192,9 @@ function repairCatalog(catalog) {
     } else if (category.parent === 'misc') {
       delete category.parent
     }
+    // Renamed defaults: adopt the new label only while it is still the old one.
+    if (category.id === 'deliver' && category.label === '文档') category.label = '交付'
+    if (category.id === 'meta' && category.label === '会话') category.label = '整理'
   }
   return catalog
 }
@@ -370,9 +376,19 @@ function buildFindSkillTool() {
       const catalog = await readJson(CATALOG_PATH)
       const local = await localSkillEntries()
       const descriptions = new Map(local.map((skill) => [skill.name, skill.description]))
+      // A catalog entry can outlive the skill after an uninstall; the registry
+      // is the authoritative list of what is installed right now.
+      let installed = null
+      try {
+        const list = await skillRegistry?.list?.({})
+        if (Array.isArray(list)) installed = new Set(list.map((skill) => skill.name))
+      } catch {
+        installed = null
+      }
       const entries = []
       for (const [name, entry] of Object.entries(catalog?.skills ?? {})) {
         if (entry.hidden === true) continue
+        if (installed !== null && !installed.has(name) && !descriptions.has(name)) continue
         entries.push({
           name,
           description: descriptions.get(name) ?? '',
@@ -1181,7 +1197,11 @@ export function apply(ctx) {
             const text = await readFile(CATALOG_PATH, 'utf8')
             // Validate once here so a typo surfaces as a 404 diagnostic the
             // client can report, never as a half-parsed catalog in the menu.
-            const catalog = repairCatalog(JSON.parse(text))
+            const rawCatalog = JSON.parse(text)
+            const catalog = repairCatalog(rawCatalog)
+            if (JSON.stringify(catalog) !== JSON.stringify(rawCatalog)) {
+              await withCatalogLock(() => persistCatalog(catalog)).catch(() => {})
+            }
             // Opening the menu is the natural moment to notice new skills.
             if (!autoBusy && Date.now() - lastAutoAt > AUTO_TTL_MS) void autoClassify()
             return jsonResponse(200, { catalog, revision: await catalogRevision() })
@@ -1480,6 +1500,7 @@ export function apply(ctx) {
 
   ctx.effect(() => {
     const fiber = ctx.inject(['skills'], (scope) => {
+      skillRegistry = scope.skills ?? null
       if (typeof scope.skills?.registerProvider !== 'function') return () => {}
       return scope.skills.registerProvider(() => createBundledSkillProvider())
     })

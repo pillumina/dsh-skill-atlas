@@ -858,8 +858,8 @@ function recordMiss(query) {
 
 const SEMANTIC_SYSTEM = [
   '你是 DeepSeek Harness 的技能检索器。用户忘了 skill 的名字，只描述了想做的事。',
-  '候选里只要有沾边的，就选最相关的那个；只有完全无关才返回 name: null。',
-  '只输出 JSON：{"name":"候选名或null","confidence":"high|medium|low","reason":"不超过 20 字"}',
+  '候选里只要有沾边的，就按相关度从高到低列出最多 3 个；完全无关才返回空数组。',
+  '只输出 JSON：{"matches":[{"name":"候选名","confidence":"high|medium|low","reason":"不超过 20 字"}]}',
 ].join('\n')
 
 const ASSIST_SYSTEM = {
@@ -965,21 +965,34 @@ function buildAssistMessage(kind, payload) {
   return `现有 skill：\n${skillLines(payload.skills)}`
 }
 
-function parseSemantic(text, names) {
+function parseSemantics(text, names) {
   const value = extractJson(text)
-  if (value !== null && typeof value.name === 'string' && names.includes(value.name)) {
-    return {
-      name: value.name,
-      confidence: value.confidence === 'high' || value.confidence === 'low' ? value.confidence : 'medium',
-      reason: typeof value.reason === 'string' ? value.reason.slice(0, 60) : '',
-    }
+  const allowed = new Set(names)
+  const rows = []
+  for (const item of Array.isArray(value?.matches) ? value.matches : []) {
+    if (item === null || typeof item !== 'object' || typeof item.name !== 'string') continue
+    if (!allowed.has(item.name) || rows.some((row) => row.name === item.name)) continue
+    rows.push({
+      name: item.name,
+      confidence: item.confidence === 'high' || item.confidence === 'low' ? item.confidence : 'medium',
+      reason: typeof item.reason === 'string' ? item.reason.slice(0, 60) : '',
+    })
   }
-  // Fallback for prose or a slightly off-format answer: a candidate name that
-  // actually appears in the text is still a useful guess. Short names are
-  // skipped because they match inside unrelated words.
+  if (rows.length > 0) return rows.slice(0, 3)
+  // Backward-compatible single answer, and a prose fallback: a candidate name
+  // that actually appears in the text is still a useful guess.
+  if (value !== null && typeof value.name === 'string' && allowed.has(value.name)) {
+    return [
+      {
+        name: value.name,
+        confidence: value.confidence === 'high' || value.confidence === 'low' ? value.confidence : 'medium',
+        reason: typeof value.reason === 'string' ? value.reason.slice(0, 60) : '',
+      },
+    ]
+  }
   const found = names.filter((name) => name.length >= 4 && typeof text === 'string' && text.includes(name))
-  if (found.length === 1) return { name: found[0], confidence: 'low', reason: '按回答文本匹配' }
-  return null
+  if (found.length === 1) return [{ name: found[0], confidence: 'low', reason: '按回答文本匹配' }]
+  return []
 }
 
 function parseAssist(kind, text, skills) {
@@ -1186,34 +1199,44 @@ export function apply(ctx) {
           const query = typeof body.query === 'string' ? body.query.trim().slice(0, 120) : ''
           if (query === '') return jsonResponse(400, { error: 'bad-request', message: 'query is required' })
           const config = await readConfig()
-          if (!config.ai || !config.semanticSearch) return jsonResponse(200, { enabled: false, match: null })
+          if (!config.ai || !config.semanticSearch) return jsonResponse(200, { enabled: false, match: null, matches: [] })
           const candidates = Array.isArray(body.candidates) ? body.candidates.filter((item) => item !== null && typeof item === 'object' && typeof item.name === 'string') : []
-          if (candidates.length === 0) return jsonResponse(200, { enabled: true, match: null })
+          if (candidates.length === 0) return jsonResponse(200, { enabled: true, match: null, matches: [] })
           const state = await readState()
           const key = `${query.toLowerCase()}|${candidates.map((item) => item.name).sort().join(',')}`
           const cached = state.semanticCache.find((entry) => entry.q === key && Date.now() - entry.at < 24 * 60 * 60_000)
-          const cachedName = cached?.match?.name
-          const cacheUsable = cached !== undefined
-            && (cached.match === null || (typeof cachedName === 'string' && candidates.some((item) => item.name === cachedName)))
-          if (cacheUsable) return jsonResponse(200, { enabled: true, match: cached.match ?? null, cached: true })
-          if (!(await spendCall(config))) return jsonResponse(200, { enabled: true, budget: true, match: null })
+          const cachedMatches = cached === undefined
+            ? null
+            : Array.isArray(cached.matches)
+              ? cached.matches
+              : cached.match === null || cached.match === undefined
+                ? []
+                : [cached.match]
+          const names = new Set(candidates.map((item) => item.name))
+          const cacheUsable = cachedMatches !== null && cachedMatches.every((item) => names.has(item.name))
+          if (cacheUsable) {
+            return jsonResponse(200, { enabled: true, match: cachedMatches[0] ?? null, matches: cachedMatches, cached: true })
+          }
+          if (!(await spendCall(config))) return jsonResponse(200, { enabled: true, budget: true, match: null, matches: [] })
           const answer = await callAtlasModel(ctx, config, SEMANTIC_SYSTEM, buildSemanticMessage(query, candidates))
           if (answer !== null) void recordUsage(answer.usage)
-          const match = answer === null ? null : parseSemantic(answer.text, candidates.map((item) => item.name))
+          const matches = answer === null ? [] : parseSemantics(answer.text, candidates.map((item) => item.name))
+          const match = matches[0] ?? null
           await mutateState((state) => {
             state.lastSemantic = {
               query,
               at: Date.now(),
               match: match === null ? '' : match.name,
+              matches: matches.map((item) => item.name),
               raw: answer === null ? '' : answer.text.slice(0, 400),
             }
             // A miss is an answer too: caching it stops the same question from
             // being paid for again after a reload or in another window.
             state.semanticCache = state.semanticCache.filter((entry) => entry.q !== key)
-            state.semanticCache.push({ q: key, at: Date.now(), match: match === null ? null : match })
+            state.semanticCache.push({ q: key, at: Date.now(), matches })
             if (state.semanticCache.length > 100) state.semanticCache = state.semanticCache.slice(-100)
           }).catch(() => {})
-          return jsonResponse(200, { enabled: true, match })
+          return jsonResponse(200, { enabled: true, match, matches })
         }),
         register(ASSIST_ROUTE, ['POST'], async (request) => {
           const body = await readBody(request)

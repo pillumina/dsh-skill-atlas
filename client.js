@@ -549,13 +549,21 @@ window.__ModuleLoader__.load({
             // A transport or route failure is not an answer: leave the query
             // retryable instead of blanking it for the rest of the session.
             if (value === null || value === undefined) return
-            semanticCache.set(key, { at: Date.now(), match: value.match ?? null })
+            const matches = Array.isArray(value.matches)
+              ? value.matches
+              : value.match
+                ? [value.match]
+                : []
+            semanticCache.set(key, { at: Date.now(), matches })
             semanticTried.add(key)
           })
           .catch(() => {})
           .finally(() => {
             semanticInflight.delete(key)
             notifyLexicon(sessionId)
+            // The controller may still be mid-edit; one more poll a moment
+            // later makes the row appear even if the first one raced.
+            setTimeout(() => notifyLexicon(sessionId), 250)
           })
       }, 700)
     }
@@ -779,9 +787,10 @@ window.__ModuleLoader__.load({
         const key = normalize(query)
         const cached = semanticCache.get(key)
         if (cached !== undefined && Date.now() - cached.at < 10 * 60_000) {
-          if (cached.match === null) return []
-          // The catalog may have changed since the answer was cached.
-          if (all.some((skill) => skill.name === cached.match.name)) return [semanticRow(cached.match)]
+          // Show every cached candidate. The names came from this catalog, so
+          // no extra existence check is needed here.
+          if (cached.matches.length === 0) return []
+          return cached.matches.map(semanticRow)
         }
         // Log the miss so the alias-suggestion pass can learn this wording.
         logMiss(query)

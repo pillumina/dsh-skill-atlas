@@ -35,7 +35,14 @@ function reply(system) {
     }
   }
   if (system.includes('分类器')) return { assignments: [{ name: 'brand-new', cat: 'eng', aliases: ['新东西'], reason: '新' }] }
-  if (system.includes('检索器')) return { name: 'office', confidence: 'high', reason: '文档' }
+  if (system.includes('检索器')) {
+    return {
+      matches: [
+        { name: 'office', confidence: 'high', reason: '文档' },
+        { name: 'office-docx', confidence: 'medium', reason: 'Word' },
+      ],
+    }
+  }
   if (system.includes('别名建议器')) return { suggestions: [] }
   if (system.includes('整理助手')) return { groups: [] }
   if (system.includes('盘点助手')) return { summary: 'ok', tips: [] }
@@ -119,11 +126,18 @@ test('a stale baseRevision is rejected, a fresh one is accepted', async () => {
 })
 
 test('semantic answers are cached (one model call for two requests)', async () => {
-  const payload = { query: '排版网页', candidates: [{ name: 'office', description: 'docs' }] }
+  const payload = {
+    query: '排版网页',
+    candidates: [
+      { name: 'office', description: 'docs' },
+      { name: 'office-docx', description: 'word' },
+    ],
+  }
   const before = modelCalls
   const first = await post('/api/skill-atlas/semantic', payload)
   const second = await post('/api/skill-atlas/semantic', payload)
   assert.equal(first.body.match?.name, 'office')
+  assert.equal(first.body.matches?.length, 2)
   assert.equal(second.body.cached, true)
   assert.equal(modelCalls - before, 1)
 })

@@ -57,11 +57,16 @@ test('alias hit finds a hidden skill names nothing', async () => {
 
 test('semantic fallback: waiting row, then the guessed candidate', async () => {
   const { source } = await loadSource()
+  let notified = 0
+  source.subscribeLexicon({ sessionId: 's1' }, () => {
+    notified += 1
+  })
   const first = await source.candidates({ sessionId: 's1' }, request('做网页'))
   assert.equal(first.length, 1)
   assert.equal(first[0].name, '正在按意图查找…')
 
   await sleep(1100)
+  assert.ok(notified > 0, 'the controller gets a lexicon notification to repoll')
   const second = await source.candidates({ sessionId: 's1' }, request('做网页'))
   assert.equal(second.length, 1)
   assert.equal(second[0].name, 'ui-skill')
@@ -117,4 +122,21 @@ test('semantic candidates come from character overlap, not an alphabet slice', a
     body.candidates.some((candidate) => candidate.name === 'web-skill'),
     'the candidate list contains the char-overlap skill',
   )
+})
+
+test('semantic fallback can surface several candidates, best first', async () => {
+  const { source } = await loadSource({
+    semantic: {
+      enabled: true,
+      matches: [
+        { name: 'ui-skill', confidence: 'high', reason: '界面' },
+        { name: 'paper-write', confidence: 'medium', reason: '文档' },
+      ],
+    },
+  })
+  await source.candidates({ sessionId: 's1' }, request('做网页'))
+  await sleep(1100)
+  const rows = await source.candidates({ sessionId: 's1' }, request('做网页'))
+  assert.deepEqual(rows.map((row) => row.name), ['ui-skill', 'paper-write'])
+  assert.equal(rows[0].section, '可能是在找')
 })

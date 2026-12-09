@@ -19,7 +19,7 @@ The UI follows the DeepSeek Harness locale. Chinese and English are both shipped
 - **Maintenance panel** — filters (all / pinned / used / unused / hidden), token search, sort, inline rename, aliases, subcategories, pin, hide.
 - **`find_skill` tool** — lets the agent search skills that are normally invisible to it (`disable-model-invocation`), and recommend a slash command instead of invoking it.
 - **Settings page** — AI master switch, per-feature toggles, model override, daily call budget, token usage, `find_skill` telemetry, last semantic attempt.
-- **Skill updates** — `tools/update-skills.mjs` updates copied skills from four git sources with baseline hashes, backups, and an explicit `--force` gate.
+- **Skill updates** — the bundled `/skill-update` skill checks the four git sources, shows commit dates and drift, and applies only verified updates after a backup. The deterministic work (hashing, baselines, copying) is done by `tools/update-skills.mjs`; there is no settings toggle for it.
 
 ## Install
 
@@ -56,6 +56,8 @@ Everything lives in `~/.dsh/skill-atlas/`:
 Host routes are read/write over `/api/skill-atlas/*`; writes are validated and revision-checked, and never touch any `SKILL.md`.
 
 ## Update copied skills
+
+Use `/skill-update`; it runs the read-only check first, summarizes by status and commit date, and only writes after you confirm. The same script is usable directly:
 
 ```bash
 node tools/update-skills.mjs --check          # read-only report

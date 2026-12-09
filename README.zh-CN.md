@@ -170,7 +170,10 @@ AI 增强关闭时这条通道不可用，但 **`/skill-sync` 手动流程有同
 
 ## 更新已安装的 skill
 
-`tools/update-skills.mjs` 负责从 4 个 git 来源（mattpocock / ibelick / ponytail / aico-ppt）更新拷贝到
+入口是 `/skill-update`：它会先跑一次只读检查，把结果按状态和提交日期汇总，你确认后才动文件。
+底层是 `tools/update-skills.mjs`——哈希、基线、备份这些确定性工作由脚本完成，没有单独的设置开关。
+
+脚本负责从 4 个 git 来源（mattpocock / ibelick / ponytail / aico-ppt）更新拷贝到
 `~/.dsh/skills` 的 skill。基线哈希记在 `~/.dsh/skill-atlas/provenance.json`，用来区分"上游变了"和"你本地改过"。
 
 ```bash

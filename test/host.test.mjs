@@ -47,7 +47,23 @@ function reply(system) {
       ],
     }
   }
-  if (system.includes('分类器')) return { assignments: [{ name: 'brand-new', cat: 'eng', aliases: ['新东西'], reason: '新' }] }
+  if (system.includes('You classify skills for DeepSeek Harness')) {
+    return {
+      assignments: [
+        { name: 'paper-c', cat: 'cat-9', aliases: ['lab run'], reason: 'lab' },
+        { name: 'paper-d', cat: 'cat-9', aliases: ['lab data'], reason: 'lab' },
+      ],
+    }
+  }
+  if (system.includes('分类器')) {
+    return {
+      assignments: [
+        { name: 'brand-new', cat: 'eng', aliases: ['新东西'], reason: '新' },
+        { name: 'paper-c', cat: 'misc', aliases: ['实验'], reason: '实验' },
+        { name: 'paper-d', cat: 'misc', aliases: ['数据'], reason: '数据' },
+      ],
+    }
+  }
   if (system.includes('检索器')) {
     return {
       matches: [
@@ -163,6 +179,12 @@ test('classify writes a missing skill once, then reports nothing to do', async (
 })
 
 test('an English reader gets an English proposal label', async () => {
+  await post('/api/skill-atlas/seen', {
+    skills: [
+      { name: 'paper-c', description: 'lab runs' },
+      { name: 'paper-d', description: 'lab data' },
+    ],
+  })
   const generated = await post('/api/skill-atlas/proposals', {
     locale: 'en',
     skills: [
@@ -180,6 +202,12 @@ test('an English reader gets an English proposal label', async () => {
   assert.equal(accepted.status, 200)
   const catalog = (await call('/api/skill-atlas/catalog')).body.catalog
   assert.ok(catalog.categories.some((category) => category.label === 'Lab tools'))
+
+  // Aliases are backfilled in the background after the accept.
+  await new Promise((resolve) => setTimeout(resolve, 150))
+  const withAliases = (await call('/api/skill-atlas/catalog')).body.catalog
+  assert.ok((withAliases.skills['paper-c']?.aliases ?? []).length > 0)
+  assert.ok((withAliases.skills['paper-d']?.aliases ?? []).length > 0)
 })
 
 test('proposal accept creates the category and moves its skills', async () => {

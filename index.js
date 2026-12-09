@@ -651,6 +651,50 @@ function parseAssignments(text, names, categoryIds) {
   return assignments
 }
 
+/**
+ * After a proposal is accepted, the moved skills have a category but no
+ * aliases. Ask the classifier for them in the background; failure is silent
+ * and leaves the entries as they were.
+ */
+async function fillAliasesForNewCategory(ctx, config, names, categoryId, locale) {
+  if (names.length === 0 || config.ai !== true) return
+  try {
+    const catalog = await readJson(CATALOG_PATH)
+    if (catalog === null) return
+    const local = await localSkillEntries()
+    const known = new Map((await readState()).knownSkills.map((skill) => [skill.name, skill.description]))
+    const descriptions = new Map(local.map((skill) => [skill.name, skill.description]))
+    const skills = names.map((name) => ({
+      name,
+      description: descriptions.get(name) ?? known.get(name) ?? '',
+    }))
+    if (skills.every((skill) => skill.description === '')) return
+    if (!(await spendCall(config))) return
+    const system = locale === 'en' ? AUTO_SYSTEM_PROMPT_EN : AUTO_SYSTEM_PROMPT
+    const answer = await callAtlasModel(ctx, config, system, buildAutoMessage(catalog, skills))
+    if (answer === null) return
+    void recordUsage(answer.usage)
+    const assignments = parseAssignments(answer.text, names, catalog.categories.map((category) => category.id))
+    if (assignments.length === 0) return
+    await withCatalogLock(async () => {
+      const fresh = await readJson(CATALOG_PATH)
+      if (fresh === null || typeof fresh !== 'object') return
+      let changed = 0
+      for (const assignment of assignments) {
+        const entry = fresh.skills[assignment.name]
+        if (entry === undefined || entry.cat !== categoryId) continue
+        if (Array.isArray(entry.aliases) && entry.aliases.length > 0) continue
+        if (assignment.aliases.length === 0) continue
+        entry.aliases = assignment.aliases
+        changed += 1
+      }
+      if (changed > 0) await persistCatalog(fresh)
+    })
+  } catch {
+    /* aliases are a bonus; never fail the accept because of them */
+  }
+}
+
 // ── Config, budget, and the one model call path ─────────────────────────────
 
 /** A "misc" answer is a deferral, not a life sentence: retry it once a day. */
@@ -1511,6 +1555,8 @@ export function apply(ctx) {
           await mutateState((fresh) => {
             fresh.proposals = fresh.proposals.filter((item) => item.signature !== signature)
           })
+          const config = await readConfig()
+          void fillAliasesForNewCategory(ctx, config, movable, id, state.lastLocale)
           return jsonResponse(200, { ok: true, accepted: true, categoryId: id })
           })
         }),

@@ -15,6 +15,7 @@ import { join } from 'node:path'
 
 const DSH_HOME = process.env.DSH_HOME ?? join(homedir(), '.dsh')
 const CATALOG = join(DSH_HOME, 'skill-atlas', 'catalog.json')
+const STATE = join(DSH_HOME, 'skill-atlas', 'state.json')
 
 async function skillNamesIn(root) {
   const names = []
@@ -39,6 +40,16 @@ async function skillNamesIn(root) {
 async function main() {
   const catalog = JSON.parse(await readFile(CATALOG, 'utf8'))
   const classified = new Set(Object.keys(catalog.skills ?? {}))
+  // Skills provided by plugins or bundled with the app have no file under the
+  // scanned roots; the client reports what the menu can see so they are not
+  // invisible here while still showing up as uncategorized in the panel.
+  let known = []
+  try {
+    known = JSON.parse(await readFile(STATE, 'utf8')).knownSkills ?? []
+  } catch {
+    known = []
+  }
+  const descriptions = new Map(known.map((item) => [item.name, item.description ?? '']))
   const roots = [
     join(DSH_HOME, 'skills'),
     join(homedir(), '.agents', 'skills'),
@@ -49,7 +60,10 @@ async function main() {
   for (const root of roots) {
     for (const name of await skillNamesIn(root)) found.add(name)
   }
-  const pending = [...found].filter((name) => !classified.has(name)).sort()
+  for (const item of known) found.add(item.name)
+  // A catalog entry parked in misc is still pending work, not a finished one.
+  const parked = Object.keys(catalog.skills ?? {}).filter((name) => catalog.skills[name]?.cat === 'misc')
+  const pending = [...new Set([...found, ...parked])].sort()
   const stale = [...classified].filter((name) => !found.has(name)).sort()
 
   // The live category list travels with the diff: the user may have created
@@ -62,7 +76,11 @@ async function main() {
   }))
 
   if (process.argv.includes('--json')) {
-    console.log(JSON.stringify({ catalog: CATALOG, categories, pending, stale }, null, 2))
+    const pendingDescriptions = {}
+  for (const name of pending) {
+    if (descriptions.has(name) && descriptions.get(name) !== '') pendingDescriptions[name] = descriptions.get(name)
+  }
+  console.log(JSON.stringify({ catalog: CATALOG, categories, pending, descriptions: pendingDescriptions, stale }, null, 2))
     return
   }
   console.log(`catalog: ${CATALOG}`)

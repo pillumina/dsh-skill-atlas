@@ -19,10 +19,11 @@ AI 增强开启时，插件会自动归类，并可能给"新类别提案"；本
    ```
 
    - `categories`：当前类别（含子类），分类只能从这份列表里选 `id`
-   - `pending`：需要新增的 skill
+   - `pending`：需要处理的 skill——既包括还没进 catalog 的，也包括 **catalog 里仍挂在 `misc` 的**
+   - `descriptions`：部分 pending 没有本地 SKILL.md（插件/内置 skill），用这里的说明归类
    - `stale`：磁盘上已不存在的条目，**不要删**（插件、内置、工作区级 skill 不在扫描范围）
 
-2. **先归类**：对每个 pending 读 `SKILL.md` 的 `description`（只看这个，不读正文），
+2. **先归类**：对每个 pending 读 `SKILL.md` 的 `description`（只看这个，不读正文）；没有本地文件的，用 `descriptions` 里宿主记录的那份说明，不要去找文件。
 
    - 优先落到最具体的**子类**，其次父类
    - 都合适才用 `misc`

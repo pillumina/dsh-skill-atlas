@@ -187,6 +187,27 @@ test('reset-stats clears find_skill telemetry but keeps the daily budget', async
   assert.equal(usageAfter.body.stats.calls, usageBefore.body.stats.calls)
 })
 
+test('misc is a fixed bucket: no rename, no children', async () => {
+  const current = await call('/api/skill-atlas/catalog')
+  const renamed = structuredClone(current.body.catalog)
+  renamed.categories = renamed.categories.map((category) =>
+    category.id === 'misc' ? { ...category, label: '杂项' } : category,
+  )
+  const rename = await post('/api/skill-atlas/catalog', { catalog: renamed, baseRevision: current.body.revision })
+  assert.equal(rename.status, 400)
+
+  const nested = structuredClone(current.body.catalog)
+  nested.categories.push({ id: 'child', label: '子类', parent: 'misc' })
+  const child = await post('/api/skill-atlas/catalog', { catalog: nested, baseRevision: current.body.revision })
+  assert.equal(child.status, 400)
+})
+
+test('seen skills are persisted for pending.mjs', async () => {
+  await post('/api/skill-atlas/seen', { skills: [{ name: 'provider-skill', description: 'remote' }] })
+  const state = JSON.parse(fs.readFileSync(path.join(HOME, 'skill-atlas', 'state.json'), 'utf8'))
+  assert.ok(state.knownSkills.some((item) => item.name === 'provider-skill'))
+})
+
 test('bundled skills are registered with the package', async () => {
   assert.ok(providerFactory, 'a skill provider was registered')
   const provider = providerFactory()

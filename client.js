@@ -211,6 +211,7 @@ window.__ModuleLoader__.load({
 
     const CATALOG_ROUTE = '/api/skill-atlas/catalog'
     const USAGE_ROUTE = '/api/skill-atlas/usage'
+    const SEEN_ROUTE = '/api/skill-atlas/seen'
     const CONFIG_ROUTE = '/api/skill-atlas/config'
     const SEMANTIC_ROUTE = '/api/skill-atlas/semantic'
     const ASSIST_ROUTE = '/api/skill-atlas/assist'
@@ -579,6 +580,31 @@ window.__ModuleLoader__.load({
       return a.name < b.name ? -1 : a.name > b.name ? 1 : 0
     }
 
+    let seenSignature = ''
+    let seenAt = 0
+
+    /**
+     * Tell the host what the menu can see. Provider and bundled skills have no
+     * file on disk, so this is the only way pending.mjs and the background
+     * classifier learn about them.
+     */
+    function reportSeen(skills) {
+      const signature = skills.map((skill) => skill.name).sort().join(',')
+      if (signature === seenSignature && Date.now() - seenAt < 5 * 60_000) return
+      seenSignature = signature
+      seenAt = Date.now()
+      fetch(SEEN_ROUTE, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          skills: skills.map((skill) => ({
+            name: skill.name,
+            description: String(skill.description ?? '').slice(0, 200),
+          })),
+        }),
+      }).catch(() => {})
+    }
+
     function loadSkills(sessionId, signal) {
       const cached = skillCache.get(sessionId)
       if (cached?.skills !== undefined && Date.now() - cached.at < 60_000) return Promise.resolve(cached.skills)
@@ -590,6 +616,7 @@ window.__ModuleLoader__.load({
           const list = result.value.skills
           skillCache.set(sessionId, { skills: list, at: Date.now() })
           lastSkills = list
+          reportSeen(list)
           return list
         })
         .catch((error) => {
@@ -970,7 +997,9 @@ window.__ModuleLoader__.load({
 .atlas-cat.is-active{background:var(--dsw-alias-interactive-bg-active);font-weight:500}
 .atlas-cat.is-active::before{content:'';position:absolute;left:2px;top:6px;bottom:6px;width:2px;border-radius:1px;background:var(--dsw-alias-brand-primary)}
 .atlas-cat.is-child{padding-left:26px;font-size:12px;color:var(--dsw-alias-label-secondary)}
-.atlas-cat.is-misc{color:var(--dsw-alias-state-warning-primary, var(--color-amber-500))}
+.atlas-cat.is-misc{margin-top:6px;border:1px dashed var(--dsw-alias-border-l1);background:transparent;color:var(--dsw-alias-label-secondary)}
+.atlas-cat.is-misc .atlas-cat-label{opacity:.8}
+.atlas-cat.is-misc .atlas-count{opacity:.7}
 .atlas-cat-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .atlas-count{color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums;font-size:11px}
 .atlas-newcat{display:flex;gap:6px;align-items:center;padding:2px 2px}
@@ -1593,12 +1622,14 @@ window.__ModuleLoader__.load({
             {
               key: id,
               className: `atlas-cat${active === id ? ' is-active' : ''}${id === 'misc' ? ' is-misc' : ''}${depth > 0 ? ' is-child' : ''}`,
-              title: category.description ?? '双击改名或加说明',
+              title: id === 'misc' ? '未分类是固定类别，只能往里收 skill' : category.description ?? '双击改名或加说明',
               onClick: () => {
                 setActive(id)
                 if (view.assist.open) setAssist({ open: false })
               },
-              onDoubleClick: () => beginEditCat(category),
+              onDoubleClick: () => {
+                if (id !== 'misc') beginEditCat(category)
+              },
             },
             h('span', { className: 'atlas-cat-label' }, label),
             h('span', { className: 'atlas-count' }, String(count)),
@@ -1685,7 +1716,9 @@ window.__ModuleLoader__.load({
                   value: entry.cat,
                   onChange: (event) => setCat(entry.name, event.target.value),
                 },
-                file.categories.map((category) => h('option', { key: category.id, value: category.id }, category.label)),
+                file.categories
+                  .filter((category) => category.id !== 'misc')
+                  .map((category) => h('option', { key: category.id, value: category.id }, category.label)),
               ),
               h(
                 'button',

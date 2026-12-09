@@ -34,6 +34,7 @@ const ASSIST_ROUTE = '/api/skill-atlas/assist'
 const MISS_ROUTE = '/api/skill-atlas/miss'
 const RESET_ROUTE = '/api/skill-atlas/reset-stats'
 const CLASSIFY_ROUTE = '/api/skill-atlas/classify'
+const SEEN_ROUTE = '/api/skill-atlas/seen'
 const PROPOSALS_ROUTE = '/api/skill-atlas/proposals'
 const PROPOSAL_DECIDE_ROUTE = '/api/skill-atlas/proposals/decide'
 const NO_STORE = { 'cache-control': 'no-store' }
@@ -206,6 +207,11 @@ function validateCatalog(value) {
       return `category ${category.id} description must be a string`
     }
   }
+  const misc = value.categories.find((category) => category.id === 'misc')
+  if (misc === undefined) return 'catalog must keep a misc category'
+  if (misc.parent !== undefined) return 'misc must stay top-level'
+  if (misc.label !== '未分类') return 'misc label is fixed'
+  if (value.categories.some((category) => category.parent === 'misc')) return 'misc cannot have children'
   if (value.skills === null || typeof value.skills !== 'object' || Array.isArray(value.skills)) {
     return 'skills must be an object'
   }
@@ -689,6 +695,7 @@ async function readState() {
       taxonomyChecked: '',
       semanticCache: [],
       lastLocale: 'zh',
+      knownSkills: [],
       skillTool: { calls: 0, lastAt: 0, lastQuery: '', lastResults: [] },
       lastSemantic: { query: '', at: 0, match: '', raw: '' },
     }
@@ -709,6 +716,12 @@ async function readState() {
     proposals,
     taxonomyChecked: typeof value.taxonomyChecked === 'string' ? value.taxonomyChecked : '',
     lastLocale: value.lastLocale === 'en' ? 'en' : 'zh',
+    knownSkills: Array.isArray(value.knownSkills)
+      ? value.knownSkills
+          .filter((item) => item !== null && typeof item === 'object' && typeof item.name === 'string')
+          .map((item) => ({ name: item.name, description: typeof item.description === 'string' ? item.description : '' }))
+          .slice(-500)
+      : [],
     semanticCache: Array.isArray(value.semanticCache)
       ? value.semanticCache
           .filter((entry) => entry !== null && typeof entry === 'object' && typeof entry.q === 'string')
@@ -1094,11 +1107,19 @@ export function apply(ctx) {
         const current = await readJson(CATALOG_PATH)
         if (current === null || typeof current !== 'object') return
         const local = await localSkillEntries()
+        const state = await readState()
+        // Provider and bundled skills have no file on disk, so the client
+        // reports what the menu can see; without this they stay uncategorized.
+        for (const seen of state.knownSkills) {
+          if (!local.some((entry) => entry.name === seen.name)) {
+            local.push({ name: seen.name, description: seen.description })
+          }
+        }
         const pending = pendingForAuto(current, local)
         if (pending.length === 0) return
         const batch = pending.slice(0, AUTO_BATCH)
         if (!(await spendCall(config))) return
-        const backgroundLocale = (await readState()).lastLocale
+        const backgroundLocale = state.lastLocale
         const answer = await callAtlasModel(
           ctx,
           config,
@@ -1258,6 +1279,24 @@ export function apply(ctx) {
           const result = answer === null ? null : parseAssist(kind, answer.text, skills)
           return jsonResponse(200, { enabled: true, result })
         }),
+        register(SEEN_ROUTE, ['POST'], async (request) => {
+          const body = await readBody(request)
+          if (body === null || !Array.isArray(body.skills)) return jsonResponse(400, { error: 'bad-request' })
+          const rows = body.skills
+            .filter((item) => item !== null && typeof item === 'object' && typeof item.name === 'string')
+            .slice(0, 500)
+          await mutateState((state) => {
+            const known = new Map(state.knownSkills.map((item) => [item.name, item]))
+            for (const row of rows) {
+              known.set(row.name, {
+                name: row.name,
+                description: String(row.description ?? '').slice(0, 200),
+              })
+            }
+            state.knownSkills = [...known.values()].slice(-500)
+          })
+          return jsonResponse(200, { ok: true, seen: rows.length })
+        }),
         register(CLASSIFY_ROUTE, ['POST'], async (request) => {
           const body = await readBody(request)
           if (body === null) return jsonResponse(400, { error: 'bad-request' })
@@ -1367,6 +1406,7 @@ export function apply(ctx) {
             }
           }
           const parent = typeof proposal.parent === 'string'
+            && proposal.parent !== 'misc'
             && catalog.categories.some((category) => category.id === proposal.parent && category.parent === undefined)
             ? proposal.parent
             : undefined

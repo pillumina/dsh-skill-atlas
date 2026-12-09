@@ -178,6 +178,21 @@ function scanSession(file) {
 }
 
 /** Reject anything the `/` source could not render, before it touches disk. */
+/** Repair catalogs written before misc was locked: hoist any child of misc. */
+function repairCatalog(catalog) {
+  if (catalog === null || typeof catalog !== 'object' || !Array.isArray(catalog.categories)) return catalog
+  for (const category of catalog.categories) {
+    if (category === null || typeof category !== 'object') continue
+    if (category.id === 'misc') {
+      delete category.parent
+      category.label = '未分类'
+    } else if (category.parent === 'misc') {
+      delete category.parent
+    }
+  }
+  return catalog
+}
+
 function validateCatalog(value) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return 'catalog must be an object'
   if (!Array.isArray(value.categories) || value.categories.length === 0) return 'categories must be a non-empty array'
@@ -275,7 +290,7 @@ async function writeCatalog(request) {
   } catch {
     return jsonResponse(400, { error: 'invalid-json', message: 'request body is not JSON' })
   }
-  const value = body?.catalog ?? body
+  const value = repairCatalog(body?.catalog ?? body)
   const problem = validateCatalog(value)
   if (problem !== null) return jsonResponse(400, { error: 'invalid-catalog', message: problem })
   try {
@@ -1168,7 +1183,7 @@ export function apply(ctx) {
             const text = await readFile(CATALOG_PATH, 'utf8')
             // Validate once here so a typo surfaces as a 404 diagnostic the
             // client can report, never as a half-parsed catalog in the menu.
-            const catalog = JSON.parse(text)
+            const catalog = repairCatalog(JSON.parse(text))
             // Opening the menu is the natural moment to notice new skills.
             if (!autoBusy && Date.now() - lastAutoAt > AUTO_TTL_MS) void autoClassify()
             return jsonResponse(200, { catalog, revision: await catalogRevision() })

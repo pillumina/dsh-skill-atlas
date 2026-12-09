@@ -187,19 +187,26 @@ test('reset-stats clears find_skill telemetry but keeps the daily budget', async
   assert.equal(usageAfter.body.stats.calls, usageBefore.body.stats.calls)
 })
 
-test('misc is a fixed bucket: no rename, no children', async () => {
+test('misc is repaired to a fixed top-level bucket on write', async () => {
   const current = await call('/api/skill-atlas/catalog')
   const renamed = structuredClone(current.body.catalog)
   renamed.categories = renamed.categories.map((category) =>
     category.id === 'misc' ? { ...category, label: '杂项' } : category,
   )
   const rename = await post('/api/skill-atlas/catalog', { catalog: renamed, baseRevision: current.body.revision })
-  assert.equal(rename.status, 400)
+  assert.equal(rename.status, 200)
 
-  const nested = structuredClone(current.body.catalog)
+  const afterRename = await call('/api/skill-atlas/catalog')
+  const misc = afterRename.body.catalog.categories.find((category) => category.id === 'misc')
+  assert.equal(misc.label, '未分类')
+
+  const nested = structuredClone(afterRename.body.catalog)
   nested.categories.push({ id: 'child', label: '子类', parent: 'misc' })
-  const child = await post('/api/skill-atlas/catalog', { catalog: nested, baseRevision: current.body.revision })
-  assert.equal(child.status, 400)
+  const child = await post('/api/skill-atlas/catalog', { catalog: nested, baseRevision: afterRename.body.revision })
+  assert.equal(child.status, 200)
+
+  const afterChild = await call('/api/skill-atlas/catalog')
+  assert.ok(afterChild.body.catalog.categories.every((category) => category.parent !== 'misc'))
 })
 
 test('seen skills are persisted for pending.mjs', async () => {

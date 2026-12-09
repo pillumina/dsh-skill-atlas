@@ -24,11 +24,22 @@ The UI follows the DeepSeek Harness locale. Chinese and English are both shipped
 ## Install
 
 ```bash
-# from a local checkout
+dsh plugin --profile desktop add github:pillumina/dsh-skill-atlas
+```
+
+Replace `desktop` with your profile name. A local checkout works too:
+
+```bash
 dsh plugin --profile desktop add /path/to/dsh-skill-atlas
 ```
 
-Or in the GUI: **Plugins → Add plugin → local directory**. Restart DSH once (`install_bundle` needs it).
+Or in the GUI: **Plugins → Add plugin**, then paste the repository URL or pick a local directory. Restart DSH once after installing.
+
+### First run
+
+- The plugin seeds a starter taxonomy at `~/.dsh/skill-atlas/catalog.json`. Skills it already knows are filed; everything else appears under **Uncategorized**.
+- With AI features on and a default model configured, new skills are classified in the background, in batches, with no further action.
+- With AI off, or no default model, run `/skill-sync` once to file them by hand.
 
 ## Data
 

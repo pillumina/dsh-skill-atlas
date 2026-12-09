@@ -60,6 +60,26 @@ host 侧注册了一个 `find_skill` 工具（`ctx.tools.register`，带 output 
 | 每日调用上限 | 所有模型调用之和，超出静默退回字面匹配 |
 
 
+## 安装
+
+```bash
+dsh plugin --profile desktop add github:pillumina/dsh-skill-atlas
+```
+
+`desktop` 换成你的 profile 名。本地目录也行：
+
+```bash
+dsh plugin --profile desktop add /path/to/dsh-skill-atlas
+```
+
+或 GUI：**插件 → 添加插件**，粘贴仓库地址或选本地目录。装完重启一次 DSH。
+
+### 首次使用
+
+- 插件会播种一套初始分类到 `~/.dsh/skill-atlas/catalog.json`。它已经认识的 skill 直接归类，其余落在「未分类」。
+- AI 增强开启且配置了默认模型时，新 skill 会在后台分批归类，不需要再操作。
+- AI 关闭或没有默认模型时，跑一次 `/skill-sync` 手动归类。
+
 ## 结构
 
 | 路径 | 作用 |

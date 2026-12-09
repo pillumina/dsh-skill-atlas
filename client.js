@@ -354,6 +354,10 @@ window.__ModuleLoader__.load({
     let semanticTimer = null
     let semanticTimerQuery = ''
     let lastSemanticAt = 0
+    // IME composition: while pinyin is being composed the composer's value is
+    // "zuo", not "做". Looking that up wastes a model call and caches a miss.
+    let composing = false
+    let lastSessionId = null
 
     function notifyLexicon(sessionId) {
       for (const listener of [...(lexiconListeners.get(sessionId) ?? [])]) {
@@ -501,6 +505,7 @@ window.__ModuleLoader__.load({
 
     /** The user typing "cla" -> "clas" is one miss, not five; wait for a pause. */
     function logMiss(query) {
+      if (composing) return
       const key = normalize(query)
       if (key.length < 2) return
       if (missTimer !== null) clearTimeout(missTimer)
@@ -710,6 +715,9 @@ window.__ModuleLoader__.load({
 
     async function candidatesRaw(session, request) {
       if (request.position !== 'leading') return []
+      lastSessionId = session.sessionId
+      // Never search, classify or log while an input method is composing.
+      if (composing) return []
       let file
       let all
       let order = null
@@ -2228,6 +2236,27 @@ window.__ModuleLoader__.load({
     }
 
     function apply(ctx) {
+      if (typeof document !== 'undefined') {
+        const onCompositionStart = () => {
+          composing = true
+        }
+        const onCompositionEnd = () => {
+          composing = false
+          // The committed characters replace the pinyin in the draft; re-poll
+          // so the open menu sees the real query instead of "zuo".
+          const sessionId = lastSessionId
+          if (sessionId !== null) setTimeout(() => notifyLexicon(sessionId), 0)
+        }
+        document.addEventListener('compositionstart', onCompositionStart, true)
+        document.addEventListener('compositionend', onCompositionEnd, true)
+        ctx.effect(
+          () => () => {
+            document.removeEventListener('compositionstart', onCompositionStart, true)
+            document.removeEventListener('compositionend', onCompositionEnd, true)
+          },
+          'dsh-skill-atlas: composition guard',
+        )
+      }
       const localeService = ctx.get('locale') ?? null
       const syncLocale = () => {
         const active = localeService?.getSnapshot?.().active

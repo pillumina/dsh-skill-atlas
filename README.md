@@ -12,7 +12,7 @@ The UI follows the DeepSeek Harness locale. Chinese and English are both shipped
 
 - **Categories in `/`** — Design / Docs / Writing / Engineering / Method / Research / Sessions, drilled in place with breadcrumbs; the flat name list stays where it was.
 - **Frequent and Pinned** — pinned and recently used skills float above the taxonomy; pinned skills also get their own pseudo-category.
-- **Semantic fallback** — when a typed query matches nothing literally, one model call guesses a candidate ("Maybe you mean…"). Cached for 24h, throttled to one call per 8 seconds.
+- **Semantic fallback** — when a typed query matches nothing literally, one model call guesses a candidate ("Maybe you mean…"). Cached for 24h, throttled to one call per 3 seconds, and suspended while an input method is composing pinyin.
 - **Zero-perception classification** — new skills are classified and given Chinese aliases by the configured default model. Undecided ones retry after 24h.
 - **Category proposals** — when existing categories cannot hold a batch of skills, the model suggests a new one. Nothing is created until you press "Create and file".
 - **Hidden skills** — hide a skill from every `/` surface without deleting files; a filter chip brings them back.

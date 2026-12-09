@@ -487,6 +487,18 @@ async function localSkillEntries() {
   return entries
 }
 
+/** The model writes aliases and labels in the reader's language. */
+function localeHint(body) {
+  return body?.locale === 'en' ? '\n\n输出语言：English。别名用英文，2-3 个词。' : ''
+}
+
+function rememberLocale(body) {
+  const locale = body?.locale === 'en' ? 'en' : 'zh'
+  void mutateState((state) => {
+    state.lastLocale = locale
+  }).catch(() => {})
+}
+
 function buildAutoMessage(catalog, pending) {
   const categories = catalog.categories
     .map((category) => {
@@ -605,6 +617,7 @@ async function readState() {
       proposals: [],
       taxonomyChecked: '',
       semanticCache: [],
+      lastLocale: 'zh',
       skillTool: { calls: 0, lastAt: 0, lastQuery: '', lastResults: [] },
       lastSemantic: { query: '', at: 0, match: '', raw: '' },
     }
@@ -624,6 +637,7 @@ async function readState() {
     misses: misses.slice(-200),
     proposals,
     taxonomyChecked: typeof value.taxonomyChecked === 'string' ? value.taxonomyChecked : '',
+    lastLocale: value.lastLocale === 'en' ? 'en' : 'zh',
     semanticCache: Array.isArray(value.semanticCache)
       ? value.semanticCache
           .filter((entry) => entry !== null && typeof entry === 'object' && typeof entry.q === 'string')
@@ -1000,7 +1014,13 @@ export function apply(ctx) {
         if (pending.length === 0) return
         const batch = pending.slice(0, AUTO_BATCH)
         if (!(await spendCall(config))) return
-        const answer = await callAtlasModel(ctx, config, AUTO_SYSTEM_PROMPT, buildAutoMessage(current, batch))
+        const backgroundLocale = (await readState()).lastLocale
+        const answer = await callAtlasModel(
+          ctx,
+          config,
+          AUTO_SYSTEM_PROMPT,
+          buildAutoMessage(current, batch) + (backgroundLocale === 'en' ? '\n\n输出语言：English。别名用英文，2-3 个词。' : ''),
+        )
         if (answer === null) return
         void recordUsage(answer.usage)
         const assignments = parseAssignments(
@@ -1131,6 +1151,7 @@ export function apply(ctx) {
           if (kind !== 'suggest' && kind !== 'duplicates' && kind !== 'summary') {
             return jsonResponse(400, { error: 'bad-request', message: 'kind must be suggest, duplicates, or summary' })
           }
+          rememberLocale(body)
           const config = await readConfig()
           if (!config.ai || !config.assist) return jsonResponse(200, { enabled: false, result: null })
           const skills = Array.isArray(body.skills) ? body.skills.filter((item) => item !== null && typeof item === 'object' && typeof item.name === 'string') : []
@@ -1138,7 +1159,7 @@ export function apply(ctx) {
           const state = await readState()
           const payload = { skills, misses: state.misses }
           if (!(await spendCall(config))) return jsonResponse(200, { enabled: true, budget: true, result: null })
-          const answer = await callAtlasModel(ctx, config, ASSIST_SYSTEM[kind], buildAssistMessage(kind, payload))
+          const answer = await callAtlasModel(ctx, config, ASSIST_SYSTEM[kind], buildAssistMessage(kind, payload) + localeHint(body))
           if (answer !== null) void recordUsage(answer.usage)
           const result = answer === null ? null : parseAssist(kind, answer.text, skills)
           return jsonResponse(200, { enabled: true, result })
@@ -1146,6 +1167,7 @@ export function apply(ctx) {
         register(CLASSIFY_ROUTE, ['POST'], async (request) => {
           const body = await readBody(request)
           if (body === null) return jsonResponse(400, { error: 'bad-request' })
+          rememberLocale(body)
           const config = await readConfig()
           if (!config.ai || !config.autoClassify) return jsonResponse(200, { enabled: false, classified: 0 })
           const skills = Array.isArray(body.skills)
@@ -1156,7 +1178,7 @@ export function apply(ctx) {
           const pending = pendingForAuto(catalog, skills).slice(0, AUTO_BATCH)
           if (pending.length === 0) return jsonResponse(200, { enabled: true, classified: 0 })
           if (!(await spendCall(config))) return jsonResponse(200, { enabled: true, budget: true, classified: 0 })
-          const answer = await callAtlasModel(ctx, config, AUTO_SYSTEM_PROMPT, buildAutoMessage(catalog, pending))
+          const answer = await callAtlasModel(ctx, config, AUTO_SYSTEM_PROMPT, buildAutoMessage(catalog, pending) + localeHint(body))
           if (answer !== null) void recordUsage(answer.usage)
           const assignments = answer === null
             ? []
@@ -1197,7 +1219,7 @@ export function apply(ctx) {
           }
           if (!(await spendCall(config))) return jsonResponse(200, { enabled: true, budget: true, proposals: [] })
           const user = `${buildTaxonomyCategories(catalog)}\n\n归不进任何类别的 skill：\n${skillLines(skills)}`
-          const answer = await callAtlasModel(ctx, config, TAXONOMY_SYSTEM, user)
+          const answer = await callAtlasModel(ctx, config, TAXONOMY_SYSTEM, user + localeHint(body))
           if (answer === null) return jsonResponse(200, { enabled: true, proposals: [] })
           void recordUsage(answer.usage)
           const proposals = parseProposals(answer.text, catalog.categories, miscNames)

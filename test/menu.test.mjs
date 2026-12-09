@@ -74,3 +74,20 @@ test('a broken catalog shows a visible row instead of an empty group', async () 
   assert.equal(rows.length, 1)
   assert.equal(rows[0].name, 'Skill Atlas 不可用')
 })
+
+test('an English locale translates the menu, the crumbs and the sections', async () => {
+  const { source } = await loadSource({ locale: 'en' })
+  const rows = await source.candidates({ sessionId: 's1' }, request(''))
+  const names = rows.map((row) => row.name)
+  assert.ok(names.includes('Design'), 'category label in English')
+  assert.ok(names.includes('Pinned'), 'pseudo-category in English')
+  assert.ok(names.includes('Uncategorized'))
+  assert.ok(!names.includes('设计'))
+
+  const section = rows.find((row) => row.name === 'Design')?.section
+  assert.equal(section, 'Categories')
+
+  await source.candidates({ sessionId: 's1' }, request('kexue-writing'))
+  const crumbs = source.header({ sessionId: 's1' }, { query: 'kexue-writing', drilled: true })
+  assert.deepEqual(crumbs.map((crumb) => crumb.label), ['All categories', '科研', '科研写作'])
+})

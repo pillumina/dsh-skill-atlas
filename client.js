@@ -22,7 +22,190 @@ window.__ModuleLoader__.load({
   id: 'dsh-skill-atlas',
   factory(require) {
     const React = require('react')
-    const h = React.createElement
+
+    // ── Copy and locale ─────────────────────────────────────────────────────
+    // The whole UI is written in Chinese. English is an overlay: the same
+    // strings are translated at render time, so no call site needs a branch.
+    // Dynamic sentences go through the pattern list below.
+    const EN = {
+      '技能类别': 'Categories',
+      '常用': 'Frequent',
+      '收藏': 'Pinned',
+      '未分类': 'Uncategorized',
+      '全部': 'All',
+      '设计': 'Design',
+      '文档': 'Docs',
+      '写作': 'Writing',
+      '工程': 'Engineering',
+      '方法': 'Method',
+      '调研': 'Research',
+      '会话': 'Sessions',
+      '可能是在找': 'Maybe you mean',
+      '正在按意图查找…': 'Looking by intent…',
+      '结果出来会自动替换这一行': 'This row will be replaced',
+      '全部类别': 'All categories',
+      '别名建议': 'Alias ideas',
+      '重复检测': 'Duplicates',
+      '技能摘要': 'Summary',
+      'AI 整理': 'AI tools',
+      '思考中，切走再回来进度不会丢…': 'Thinking. Leaving and coming back keeps progress.',
+      '收起': 'Close',
+      '收起结果': 'Close results',
+      '建议新增类别': 'Suggested category',
+      '现有类别装不下这些 skill': 'The current categories cannot hold these',
+      '创建并归类': 'Create and file',
+      '忽略': 'Ignore',
+      'AI 增强': 'AI features',
+      '已关闭自动归类、语义查找和整理建议。仍可输入 /skill-sync 手动整理，或到设置里打开。': 'Automatic classification, semantic lookup and suggestions are off. Use /skill-sync to file skills by hand, or enable them in Settings.',
+      '搜名字、别名、描述…': 'Search name, alias, description…',
+      '搜索技能': 'Search skills',
+      '控制所有模型调用：自动归类、语义查找、整理建议': 'Controls every model call: classification, semantic lookup, suggestions',
+      '切换排序：最近使用 / 名称': 'Sort: recent / name',
+      '最近使用 ↓': 'Recent ↓',
+      '名称 A-Z': 'Name A-Z',
+      '筛选': 'Filters',
+      '用过': 'Used',
+      '未用过': 'Unused',
+      '隐藏': 'Hide',
+      '已隐藏': 'Hidden',
+      '显示隐藏': 'Show hidden',
+      '取消隐藏': 'Unhide',
+      '隐藏后不出现在 / 菜单，文件保留': 'Hidden from the / menu; files stay',
+      '取消收藏': 'Unpin',
+      '收藏后排在类别最前': 'Pinned first in its category',
+      '删除别名': 'Remove alias',
+      '+ 别名': '+ alias',
+      '模型自动归类，可随时改': 'Classified by the model; editable',
+      '双击改名或加说明': 'Double-click to rename or describe',
+      '加一句说明，可留空': 'Add a note, optional',
+      '保存': 'Save',
+      '取消': 'Cancel',
+      '新类别名称': 'New category name',
+      '创建': 'Create',
+      '挂在哪个类别下': 'Parent category',
+      '顶层': 'Top level',
+      '+ 新建类别': '+ New category',
+      '还没有收藏的 skill。点行首的星标收藏。': 'Nothing pinned yet. Use the star at the left of a row.',
+      '还没有用过任何 skill。': 'No skill has been used yet.',
+      '没有隐藏的 skill。': 'No hidden skills.',
+      '没有符合条件的 skill。': 'No skills match.',
+      '这个类别下还没有 skill。': 'This category is empty.',
+      '清除筛选': 'Clear filters',
+      '重新加载': 'Reload',
+      '去「全部」里找': 'Browse all',
+      '已开启': 'On',
+      '已关闭': 'Off',
+      '正在读取…': 'Loading…',
+      '按类别浏览和整理已安装的 skill。这里控制 / 菜单的分类，以及所有会调用模型的功能。': 'Browse and organize installed skills by category. This page controls the / menu taxonomy and every model-backed feature.',
+      '总开关。关闭后新 skill 不再自动归类，/ 里不再有语义猜测，整理建议也不可用。仍可用 /skill-sync 手动整理。': 'Master switch. When off, new skills are not classified, / has no semantic guesses, and suggestions are unavailable. /skill-sync still works.',
+      '自动归类新 skill': 'Classify new skills',
+      '新装的 skill 交给默认模型归类并生成中文别名。': 'New skills are classified and given aliases by the default model.',
+      '语义兜底查找': 'Semantic lookup',
+      '字面没命中时，让模型猜一个最可能的 skill。': 'When a query matches nothing literally, one model call guesses.',
+      '整理建议': 'Suggestions',
+      '别名建议、找重复、技能摘要。': 'Alias ideas, duplicates, summary.',
+      '模型': 'Model',
+      '留空跟随默认模型。填 provider/model 可以指定更便宜的模型。': 'Empty follows the default model. provider/model pins a cheaper one.',
+      '每日调用上限': 'Daily call limit',
+      '所有模型调用都计入。超出后静默退回字面匹配。': 'Every model call counts. Past the limit, matching falls back to literal.',
+      '今日模型用量': 'Today\'s usage',
+      '还没有记录。可能 AI 增强从未开启。': 'No records yet. AI features may never have been on.',
+      '最近一次语义查找': 'Last semantic lookup',
+      '还没有触发过。输入 / 后再打一个描述性的词（至少 2 个字）就会触发。': 'Not triggered yet. Type / followed by a descriptive query (2+ chars).',
+      '还没有被模型调用过。它没有界面入口，只能用这里的计数判断它是否真的有用。': 'Never called by the model. It has no UI, so this counter is the only signal.',
+      '清除统计': 'Reset stats',
+      '未分类明细': 'Uncategorized details',
+      '当前没有未分类的 skill。': 'Nothing is uncategorized.',
+      '这些还没归类。下次打开 / 菜单会自动再试一次。也可以到面板下拉手动归类。': 'Still uncategorized. The next / menu open retries. You can also file them from the panel.',
+      '界面、审美、截图与视频实拍、无障碍、动画': 'UI, taste, product shots, accessibility, motion',
+      '网页、PPT、Office 文档、排版、向导脚本': 'Web pages, slides, Office docs, layout, wizards',
+      '文案、润色、复述、技术写作、语气档案': 'Copy, editing, restating, technical writing, voice profile',
+      '写码、评审、调试、测试、架构、验证': 'Code, review, debugging, tests, architecture, verification',
+      '原则、领域建模、拷问、拆解、规划': 'Principles, domain modeling, grilling, planning',
+      '调研、解释「为什么/怎么工作」、参考入库': 'Research, explanations, reference intake',
+      '交接、补课、复盘、回忆、知识整理': 'Handoff, catch-up, retro, recall, knowledge grooming',
+      '模型与人工都还没判断的': 'Neither the model nor a human decided',
+      '正在自动归类': 'Classifying',
+      '输入 /skill-sync': 'Run /skill-sync',
+      '无': 'None',
+      '没有结果': 'No result',
+      '没有可用的别名建议': 'No alias ideas',
+      '没有发现明显重复': 'No clear duplicates',
+      '接受': 'Accept',
+      '保存中…': 'Saving…',
+      '已保存': 'Saved',
+      '目录正在被其他写入更新，请重试': 'The catalog is being updated by another writer; try again',
+      '今天的 AI 调用额度用完了': 'Today\'s model budget is used up',
+      'AI 增强已关闭': 'AI features are off',
+      '没有得到结果，稍后再试': 'No result; try again later',
+      '没有读到技能目录': 'Could not read the catalog',
+      '重试': 'Retry',
+    }
+
+    const RULES = [
+      [/^(\d+) 个 · (\d+) 收藏 · (\d+) 用过$/, (m) => `${m[1]} skills · ${m[2]} pinned · ${m[3]} used`],
+      [/^(\d+) 个 · \/(.+)$/, (m) => `${m[1]} skills · /${m[2]}`],
+      [/^(\d+) 个待归类 · (.+)$/, (m) => `${m[1]} unclassified · ${m[2]}`],
+      [/^(\d+) 个$/, (m) => `${m[1]} skills`],
+      [/^最近 (.+)$/, (m) => `Last ${m[1]}`],
+      [/^读取失败：(.*)$/, (m) => `Failed to load: ${m[1]}`],
+      [/^保存失败：(.*)$/, (m) => `Failed to save: ${m[1]}`],
+      [/^设置失败：(.*)$/, (m) => `Failed to change setting: ${m[1]}`],
+      [/^操作失败：(.*)$/, (m) => `Action failed: ${m[1]}`],
+      [/^目录读取失败：(.*)$/, (m) => `Failed to read catalog: ${m[1]}`],
+      [/^类别「(.*)」已存在$/, (m) => `Category "${m[1]}" already exists`],
+      [/^「(.*)」没有匹配。模型原话：(.*)$/, (m) => `No match for "${m[1]}". Model said: ${m[2]}`],
+      [/^「(.*)」→ (.*)$/, (m) => `"${m[1]}" → ${m[2]}`],
+      [/^\+ 在「(.*)」下新建$/, (m) => `+ New under "${m[1]}"`],
+      [/^为 (.*) 添加别名$/, (m) => `Add alias for ${m[1]}`],
+      [/^(.*) 的类别$/, (m) => `Category for ${m[1]}`],
+      [/^取消收藏 (.*)$/, (m) => `Unpin ${m[1]}`],
+      [/^收藏 (.*)$/, (m) => `Pin ${m[1]}`],
+      [/^删除别名 (.*)$/, (m) => `Remove alias ${m[1]}`],
+      [/^(.+) · 调用 (\d+) \/ (\d+) 次，剩 (\d+) 次$/, (m) => `${m[1]} · ${m[2]}/${m[3]} calls, ${m[4]} left`],
+      [/^输入 (.*) \/ 输出 (.*) tokens$/, (m) => `in ${m[1]} / out ${m[2]} tokens`],
+      [/^最近 (.*)：(.*) → (.*)$/, (m) => `Last ${m[1]}: ${m[2]} → ${m[3]}`],
+      [/^最近 (.*)：(.*)$/, (m) => `Last ${m[1]}: ${m[2]}`],
+      [/^可能是在找：(.*)$/, (m) => `Maybe you mean: ${tr(m[1])}`],
+    ]
+
+    let currentLang = 'zh'
+    const CJK = /[\u4e00-\u9fa5]/
+
+    function tr(text) {
+      if (currentLang !== 'en' || typeof text !== 'string' || !CJK.test(text)) return text
+      if (EN[text] !== undefined) return EN[text]
+      for (const [pattern, render] of RULES) {
+        const match = text.match(pattern)
+        if (match !== null) return render(match)
+      }
+      return text
+    }
+
+    const TEXT_PROPS = new Set(['title', 'aria-label', 'placeholder', 'alt', 'label'])
+    const translateNode = (node) => {
+      if (typeof node === 'string') return tr(node)
+      if (Array.isArray(node)) return node.map(translateNode)
+      return node
+    }
+    const h = (type, props, ...children) => {
+      let next = props
+      if (props !== null && typeof props === 'object') {
+        let changed = false
+        const copy = { ...props }
+        for (const key of Object.keys(props)) {
+          if (TEXT_PROPS.has(key) && typeof props[key] === 'string') {
+            const value = tr(props[key])
+            if (value !== props[key]) {
+              copy[key] = value
+              changed = true
+            }
+          }
+        }
+        if (changed) next = copy
+      }
+      return React.createElement(type, next, ...children.map(translateNode))
+    }
 
     const inject = ['inputTriggers', 'sessions', 'remote', 'remote.skills', 'slots']
 
@@ -64,6 +247,15 @@ window.__ModuleLoader__.load({
     const timeAgo = (at) => {
       const delta = Math.max(0, Date.now() - at)
       const minutes = Math.floor(delta / 60_000)
+      if (currentLang === 'en') {
+        if (minutes < 1) return 'just now'
+        if (minutes < 60) return `${minutes}m ago`
+        const hours = Math.floor(minutes / 60)
+        if (hours < 24) return `${hours}h ago`
+        const days = Math.floor(hours / 24)
+        if (days < 30) return `${days}d ago`
+        return `${Math.floor(days / 30)}mo ago`
+      }
       if (minutes < 1) return '刚刚'
       if (minutes < 60) return `${minutes} 分钟前`
       const hours = Math.floor(minutes / 60)
@@ -259,6 +451,7 @@ window.__ModuleLoader__.load({
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
+          locale: currentLang,
           skills: fresh.map((skill) => ({
             name: skill.name,
             description: String(skill.description ?? '').slice(0, 160),
@@ -482,7 +675,14 @@ window.__ModuleLoader__.load({
         .map((skill) => skillRow(file, skill, categoryOf(file, skill.name), order))
     }
 
-    async function candidates(session, request) {
+    const translateCandidate = (row) => ({
+      ...row,
+      name: tr(row.name),
+      ...(row.description === undefined ? {} : { description: tr(row.description) }),
+      ...(row.section === undefined ? {} : { section: tr(row.section) }),
+    })
+
+    async function candidatesRaw(session, request) {
       if (request.position !== 'leading') return []
       let file
       let all
@@ -624,21 +824,26 @@ window.__ModuleLoader__.load({
       return rows
     }
 
+    async function candidates(session, request) {
+      const rows = await candidatesRaw(session, request)
+      return rows.map(translateCandidate)
+    }
+
     function header(session, request) {
       if (!request.drilled || catalog === null) return undefined
       if (normalize(request.query) === '__fav__') {
         return [
-          { label: '全部类别', value: JSON.stringify({ kind: 'cat', id: '__root__' }) },
-          { label: '收藏', value: JSON.stringify({ kind: 'cat', id: '__fav__' }), current: true },
+          { label: tr('全部类别'), value: JSON.stringify({ kind: 'cat', id: '__root__' }) },
+          { label: tr('收藏'), value: JSON.stringify({ kind: 'cat', id: '__fav__' }), current: true },
         ]
       }
       const matched = findCategory(catalog, request.query)
       if (matched === null) return undefined
       const chain = categoryChain(catalog, matched)
       return [
-        { label: '全部类别', value: JSON.stringify({ kind: 'cat', id: '__root__' }) },
+        { label: tr('全部类别'), value: JSON.stringify({ kind: 'cat', id: '__root__' }) },
         ...chain.map((category, index) => ({
-          label: category.label,
+          label: tr(category.label),
           value: JSON.stringify({ kind: 'cat', id: category.id }),
           ...(index === chain.length - 1 ? { current: true } : {}),
         })),
@@ -959,7 +1164,7 @@ window.__ModuleLoader__.load({
           const response = await fetch(ASSIST_ROUTE, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ kind, skills }),
+            body: JSON.stringify({ kind, locale: currentLang, skills }),
           })
           const value = await response.json()
           if (value?.enabled === false) {
@@ -988,6 +1193,7 @@ window.__ModuleLoader__.load({
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({
+            locale: currentLang,
             skills: miscSkills.map((skill) => ({ name: skill.name, description: skill.description })),
           }),
         })
@@ -1406,7 +1612,9 @@ window.__ModuleLoader__.load({
               h(
                 'div',
                 { className: 'atlas-chips' },
-                entry.aliases.map((alias, index) =>
+                entry.aliases
+                  .filter((alias) => currentLang !== 'en' || !CJK.test(alias))
+                  .map((alias, index) =>
                   h(
                     'span',
                     { key: `${alias}-${index}`, className: 'atlas-chip' },
@@ -1994,6 +2202,13 @@ window.__ModuleLoader__.load({
     }
 
     function apply(ctx) {
+      const localeService = ctx.get('locale') ?? null
+      const syncLocale = () => {
+        const active = localeService?.getSnapshot?.().active
+        currentLang = typeof active === 'string' && !active.startsWith('zh') ? 'en' : 'zh'
+      }
+      syncLocale()
+      localeService?.subscribe?.(syncLocale)
       const remote = ctx.get('remote') ?? null
       const inputTriggers = ctx.get('inputTriggers') ?? null
       const slots = ctx.get('slots') ?? null

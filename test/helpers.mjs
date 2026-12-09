@@ -69,6 +69,7 @@ export async function loadSource(options = {}) {
     usage = { skills: { 'paper-write': Date.now() - 60_000 } },
     semantic = { enabled: true, match: { name: 'ui-skill', confidence: 'high', reason: '界面' } },
     catalogFails = false,
+    locale = 'zh',
     calls = [],
   } = options
 
@@ -107,6 +108,9 @@ export async function loadSource(options = {}) {
         }
       }
       if (name === 'sessions') return { list: { getSnapshot: () => ({ byId: {} }) } }
+      if (name === 'locale') {
+        return { getSnapshot: () => ({ active: locale }), subscribe: () => () => {} }
+      }
       return null
     },
     effect(fn) {

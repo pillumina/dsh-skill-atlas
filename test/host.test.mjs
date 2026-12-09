@@ -10,6 +10,8 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(here, '..')
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-atlas-host-'))
 process.env.DSH_HOME = HOME
+// Isolate ~/.agents too: the host scans it alongside $DSH_HOME/skills.
+process.env.HOME = HOME
 
 const { apply } = await import(pathToFileURL(path.join(repoRoot, 'index.js')).href)
 

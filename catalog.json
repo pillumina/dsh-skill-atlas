@@ -98,6 +98,13 @@
     }
   ],
   "skills": {
+    "aico-ppt": {
+      "cat": "deliver",
+      "aliases": [
+        "华为 ppt",
+        "授课培训"
+      ]
+    },
     "architect": {
       "cat": "eng",
       "aliases": [
@@ -109,6 +116,12 @@
       "cat": "method",
       "aliases": [
         "并行候选"
+      ]
+    },
+    "ask": {
+      "cat": "meta",
+      "aliases": [
+        "提问"
       ]
     },
     "ask-matt": {
@@ -209,6 +222,12 @@
         "外壳截图"
       ]
     },
+    "diagnose": {
+      "cat": "eng",
+      "aliases": [
+        "诊断"
+      ]
+    },
     "diagnosing-bugs": {
       "cat": "eng",
       "aliases": [
@@ -217,10 +236,47 @@
         "排错"
       ]
     },
+    "doc-standards": {
+      "cat": "writing",
+      "aliases": [
+        "文档规范"
+      ]
+    },
+    "doctor": {
+      "cat": "eng",
+      "aliases": [
+        "体检"
+      ]
+    },
     "domain-modeling": {
       "cat": "method",
       "aliases": [
         "领域模型"
+      ]
+    },
+    "dsh-doc": {
+      "cat": "eng",
+      "aliases": [
+        "dsh 文档",
+        "插件文档"
+      ]
+    },
+    "eval-ingest": {
+      "cat": "eng",
+      "aliases": [
+        "评估入库"
+      ]
+    },
+    "evolve-check": {
+      "cat": "eng",
+      "aliases": [
+        "演进检查"
+      ]
+    },
+    "evolve-drive": {
+      "cat": "eng",
+      "aliases": [
+        "演进驱动"
       ]
     },
     "extract-taste": {
@@ -285,6 +341,38 @@
         "追问"
       ]
     },
+    "guizang-page-skill": {
+      "cat": "deliver",
+      "aliases": [
+        "排版",
+        "单页网页",
+        "长图"
+      ]
+    },
+    "guizang-ppt-skill": {
+      "cat": "deliver",
+      "aliases": [
+        "网页 ppt",
+        "幻灯片",
+        "杂志风"
+      ]
+    },
+    "guizang-social-card-skill": {
+      "cat": "design",
+      "aliases": [
+        "小红书",
+        "卡片",
+        "实况照片",
+        "公众号封面"
+      ]
+    },
+    "guizang-voice": {
+      "cat": "writing",
+      "aliases": [
+        "语气档案",
+        "我的口吻"
+      ]
+    },
     "handoff": {
       "cat": "meta",
       "aliases": [
@@ -297,6 +385,13 @@
       "aliases": [
         "怎么工作",
         "讲解代码"
+      ]
+    },
+    "humanizer-zh": {
+      "cat": "writing",
+      "aliases": [
+        "润色",
+        "去 ai 味"
       ]
     },
     "implement": {
@@ -337,6 +432,12 @@
         "对抗评审"
       ]
     },
+    "issue-ingest": {
+      "cat": "eng",
+      "aliases": [
+        "issue 入库"
+      ]
+    },
     "ketchup": {
       "cat": "meta",
       "aliases": [
@@ -349,6 +450,12 @@
       "aliases": [
         "补课视频",
         "视频回顾"
+      ]
+    },
+    "knowledge-groom": {
+      "cat": "meta",
+      "aliases": [
+        "知识整理"
       ]
     },
     "maintain-formal-verification-skill": {
@@ -369,6 +476,16 @@
         "机器人界面"
       ]
     },
+    "modern-web-guidance": {
+      "cat": "eng",
+      "aliases": [
+        "现代 Web 最佳实践",
+        "前端规范查询",
+        "HTML/CSS 指南"
+      ],
+      "source": "auto",
+      "reason": "查前端开发规范的工程工具"
+    },
     "no-comments": {
       "cat": "eng",
       "aliases": [
@@ -381,11 +498,73 @@
         "去散文"
       ]
     },
+    "office": {
+      "cat": "deliver",
+      "aliases": [
+        "office",
+        "docx",
+        "xlsx",
+        "pptx"
+      ]
+    },
+    "office-docx": {
+      "cat": "deliver",
+      "aliases": [
+        "word",
+        "docx"
+      ]
+    },
+    "office-pptx": {
+      "cat": "deliver",
+      "aliases": [
+        "powerpoint",
+        "pptx"
+      ]
+    },
+    "office-xlsx": {
+      "cat": "deliver",
+      "aliases": [
+        "excel",
+        "xlsx",
+        "表格"
+      ]
+    },
+    "official-plugins": {
+      "cat": "eng",
+      "aliases": [
+        "官方插件"
+      ]
+    },
+    "personalized-pages": {
+      "cat": "deliver",
+      "aliases": [
+        "自定义页面",
+        "面板"
+      ]
+    },
     "photographing-software": {
       "cat": "design",
       "aliases": [
         "产品图",
         "实拍软件"
+      ]
+    },
+    "playwright-cli": {
+      "cat": "eng",
+      "aliases": [
+        "浏览器自动化"
+      ]
+    },
+    "playwright-component-testing": {
+      "cat": "eng",
+      "aliases": [
+        "组件测试"
+      ]
+    },
+    "playwright-trace": {
+      "cat": "eng",
+      "aliases": [
+        "浏览器追踪"
       ]
     },
     "ponytail": {
@@ -442,6 +621,12 @@
       "aliases": [
         "pr 描述",
         "合并请求"
+      ]
+    },
+    "preload-panel": {
+      "cat": "eng",
+      "aliases": [
+        "预载面板"
       ]
     },
     "principle-attack-the-premise": {
@@ -601,6 +786,12 @@
         "恢复上下文"
       ]
     },
+    "reference-ingest": {
+      "cat": "research",
+      "aliases": [
+        "参考入库"
+      ]
+    },
     "reflect": {
       "cat": "meta",
       "aliases": [
@@ -621,10 +812,22 @@
         "研究"
       ]
     },
+    "resume-diagnosis": {
+      "cat": "eng",
+      "aliases": [
+        "续接诊断"
+      ]
+    },
     "retro": {
       "cat": "meta",
       "aliases": [
         "复盘"
+      ]
+    },
+    "self-evolve": {
+      "cat": "meta",
+      "aliases": [
+        "自我演进"
       ]
     },
     "session-reels": {
@@ -656,6 +859,19 @@
       "cat": "meta",
       "aliases": [
         "决策记录"
+      ]
+    },
+    "skill-review": {
+      "cat": "meta",
+      "aliases": [
+        "skill 审查"
+      ]
+    },
+    "skill-sync": {
+      "cat": "meta",
+      "aliases": [
+        "同步技能分类",
+        "skill sync"
       ]
     },
     "statechart": {
@@ -690,10 +906,22 @@
         "技术写作"
       ]
     },
+    "to-postmortem": {
+      "cat": "meta",
+      "aliases": [
+        "事后复盘"
+      ]
+    },
     "to-questionnaire": {
       "cat": "meta",
       "aliases": [
         "问卷"
+      ]
+    },
+    "to-reference": {
+      "cat": "research",
+      "aliases": [
+        "转参考"
       ]
     },
     "to-spec": {
@@ -767,224 +995,6 @@
       "aliases": [
         "写 skill",
         "写 agents.md"
-      ]
-    },
-    "aico-ppt": {
-      "cat": "deliver",
-      "aliases": [
-        "华为 ppt",
-        "授课培训"
-      ]
-    },
-    "guizang-ppt-skill": {
-      "cat": "deliver",
-      "aliases": [
-        "网页 ppt",
-        "幻灯片",
-        "杂志风"
-      ]
-    },
-    "guizang-page-skill": {
-      "cat": "deliver",
-      "aliases": [
-        "排版",
-        "单页网页",
-        "长图"
-      ]
-    },
-    "guizang-social-card-skill": {
-      "cat": "design",
-      "aliases": [
-        "小红书",
-        "卡片",
-        "实况照片",
-        "公众号封面"
-      ]
-    },
-    "guizang-voice": {
-      "cat": "writing",
-      "aliases": [
-        "语气档案",
-        "我的口吻"
-      ]
-    },
-    "humanizer-zh": {
-      "cat": "writing",
-      "aliases": [
-        "润色",
-        "去 ai 味"
-      ]
-    },
-    "office": {
-      "cat": "deliver",
-      "aliases": [
-        "office",
-        "docx",
-        "xlsx",
-        "pptx"
-      ]
-    },
-    "office-docx": {
-      "cat": "deliver",
-      "aliases": [
-        "word",
-        "docx"
-      ]
-    },
-    "office-pptx": {
-      "cat": "deliver",
-      "aliases": [
-        "powerpoint",
-        "pptx"
-      ]
-    },
-    "office-xlsx": {
-      "cat": "deliver",
-      "aliases": [
-        "excel",
-        "xlsx",
-        "表格"
-      ]
-    },
-    "dsh-doc": {
-      "cat": "eng",
-      "aliases": [
-        "dsh 文档",
-        "插件文档"
-      ]
-    },
-    "official-plugins": {
-      "cat": "eng",
-      "aliases": [
-        "官方插件"
-      ]
-    },
-    "personalized-pages": {
-      "cat": "deliver",
-      "aliases": [
-        "自定义页面",
-        "面板"
-      ]
-    },
-    "playwright-cli": {
-      "cat": "eng",
-      "aliases": [
-        "浏览器自动化"
-      ]
-    },
-    "playwright-trace": {
-      "cat": "eng",
-      "aliases": [
-        "浏览器追踪"
-      ]
-    },
-    "playwright-component-testing": {
-      "cat": "eng",
-      "aliases": [
-        "组件测试"
-      ]
-    },
-    "ask": {
-      "cat": "meta",
-      "aliases": [
-        "提问"
-      ]
-    },
-    "diagnose": {
-      "cat": "eng",
-      "aliases": [
-        "诊断"
-      ]
-    },
-    "doc-standards": {
-      "cat": "writing",
-      "aliases": [
-        "文档规范"
-      ]
-    },
-    "doctor": {
-      "cat": "eng",
-      "aliases": [
-        "体检"
-      ]
-    },
-    "eval-ingest": {
-      "cat": "eng",
-      "aliases": [
-        "评估入库"
-      ]
-    },
-    "evolve-check": {
-      "cat": "eng",
-      "aliases": [
-        "演进检查"
-      ]
-    },
-    "evolve-drive": {
-      "cat": "eng",
-      "aliases": [
-        "演进驱动"
-      ]
-    },
-    "issue-ingest": {
-      "cat": "eng",
-      "aliases": [
-        "issue 入库"
-      ]
-    },
-    "knowledge-groom": {
-      "cat": "meta",
-      "aliases": [
-        "知识整理"
-      ]
-    },
-    "preload-panel": {
-      "cat": "eng",
-      "aliases": [
-        "预载面板"
-      ]
-    },
-    "reference-ingest": {
-      "cat": "research",
-      "aliases": [
-        "参考入库"
-      ]
-    },
-    "resume-diagnosis": {
-      "cat": "eng",
-      "aliases": [
-        "续接诊断"
-      ]
-    },
-    "self-evolve": {
-      "cat": "meta",
-      "aliases": [
-        "自我演进"
-      ]
-    },
-    "skill-review": {
-      "cat": "meta",
-      "aliases": [
-        "skill 审查"
-      ]
-    },
-    "to-postmortem": {
-      "cat": "meta",
-      "aliases": [
-        "事后复盘"
-      ]
-    },
-    "to-reference": {
-      "cat": "research",
-      "aliases": [
-        "转参考"
-      ]
-    },
-    "skill-sync": {
-      "cat": "meta",
-      "aliases": [
-        "同步技能分类",
-        "skill sync"
       ]
     }
   }

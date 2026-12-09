@@ -4,6 +4,10 @@
 
 A category-first skill browser for DeepSeek Harness. It adds a **skill category layer to the `/` menu**, a **maintenance panel** behind a sidebar icon, and a **settings page** for every model-backed feature. The point: knowing "it's a design skill" should be enough to find it.
 
+## Language
+
+The UI follows the DeepSeek Harness locale. Chinese and English are both shipped: category labels, panel copy, settings and menu rows are translated at render time, and the model writes aliases and category proposals in the same language. Skill aliases authored in Chinese stay searchable but are hidden from the English panel.
+
 ## Features
 
 - **Categories in `/`** — 设计 / 文档 / 写作 / 工程 / 方法 / 调研 / 会话, drilled in place with breadcrumbs; the flat name list stays where it was.

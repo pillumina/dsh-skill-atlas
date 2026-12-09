@@ -358,8 +358,26 @@ window.__ModuleLoader__.load({
     let configPending = null
     /** query → { at, match }; a repeated query never pays for a second call. */
     const semanticCache = new Map()
-    const semanticInflight = new Map()
+    /** Debounce before the model is asked, so a burst of typing asks once. */
+    const SEMANTIC_DEBOUNCE_MS = 450
+    /** Minimum gap between two model calls. */
+    const SEMANTIC_MIN_GAP_MS = 3_000
+    /** How long an answer stays usable. */
+    const SEMANTIC_TTL_MS = 10 * 60_000
+    /** How long a failed call is remembered before it is retried. */
+    const SEMANTIC_FAIL_TTL_MS = 30_000
+    let semanticDebounce = null
+    let semanticPending = null
+    let semanticAbort = null
+    /** Counts schedules, so a late abort only cancels its own work. */
+    let semanticSchedule = 0
     const missedQueries = new Set()
+    /**
+     * Re-poll the open menu. The trigger service owns the per-session
+     * controller, which knows how to refresh the rows without touching the
+     * hit; `apply` installs the real one.
+     */
+    let refreshOpenMenu = null
     /** @type {Map<string, Set<() => void>>} */
     const lexiconListeners = new Map()
     let lastSemanticAt = 0
@@ -531,53 +549,108 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * Resolve a zero-hit query inside the same candidates call that asked for
-     * it. The menu re-renders when the promise settles, so the result cannot be
-     * lost to a missed repoll. The controller aborts in-flight candidates on a
-     * new keystroke, and the fetch is aborted with it.
+     * The row that stands in for the answer while the model works. It is
+     * replaced by the answer when the answer lands, so the menu never sits
+     * empty waiting for the model.
      */
-    async function resolveSemantic(sessionId, file, all, query, signal) {
-      const key = normalize(query)
-      const cached = semanticCache.get(key)
-      if (cached !== undefined && Date.now() - cached.at < 10 * 60_000) {
-        return cached.matches.length === 0 ? [] : cached.matches.map(semanticRow)
+    function semanticPendingRow() {
+      return {
+        name: '正在按意图查找…',
+        description: '结果出来会自动替换这一行',
+        section: '可能是在找',
+        value: JSON.stringify({ kind: 'pending' }),
       }
-      const existing = semanticInflight.get(key)
-      if (existing !== undefined) return existing
-      if (signal?.aborted === true) return []
-      if (Date.now() - lastSemanticAt < 3_000) return []
+    }
+
+    /**
+     * Ask the model once the query settles.
+     *
+     * The menu is not blocked: it shows the placeholder row, and the answer
+     * replaces it when it lands. The old behaviour called the model on the
+     * first keystroke and answered every later keystroke with an empty list
+     * while the three second window was open, so the menu blanked out
+     * mid-typing and the answer arrived seconds after the user stopped.
+     */
+    function scheduleSemantic(sessionId, file, all, query, signal) {
+      if (semanticDebounce !== null) clearTimeout(semanticDebounce)
+      if (semanticPending !== null) clearTimeout(semanticPending)
+      if (semanticAbort !== null) semanticAbort.abort()
+      const key = normalize(query)
+      const mine = ++semanticSchedule
+      // The controller aborts a candidates call when the menu closes or a new
+      // keystroke supersedes it. An abandoned query must not reach the model.
+      const cancel = () => {
+        if (mine !== semanticSchedule) return
+        if (semanticDebounce !== null) {
+          clearTimeout(semanticDebounce)
+          semanticDebounce = null
+        }
+        if (semanticPending !== null) {
+          clearTimeout(semanticPending)
+          semanticPending = null
+        }
+      }
+      if (signal !== undefined) signal.addEventListener('abort', cancel, { once: true })
+      semanticDebounce = setTimeout(() => {
+        semanticDebounce = null
+        const wait = Math.max(0, SEMANTIC_MIN_GAP_MS - (Date.now() - lastSemanticAt))
+        semanticPending = setTimeout(() => {
+          semanticPending = null
+          void runSemantic(sessionId, file, all, query, key)
+        }, wait)
+      }, SEMANTIC_DEBOUNCE_MS)
+    }
+
+    /** One model call for a settled query; the answer is cached and published. */
+    async function runSemantic(sessionId, file, all, query, key) {
+      const cached = semanticCache.get(key)
+      if (cached !== undefined && Date.now() - cached.at < (cached.ttl ?? SEMANTIC_TTL_MS)) return
       lastSemanticAt = Date.now()
       const controller = new AbortController()
-      const onAbort = () => controller.abort()
-      signal?.addEventListener('abort', onAbort, { once: true })
-      const task = (async () => {
-        try {
-          const candidates = prefilterSkills(file, all, query).map((skill) => ({
-            name: skill.name,
-            cat: categoryOf(file, skill.name),
-            description: String(skill.description ?? '').slice(0, 120),
-          }))
-          const response = await fetch(SEMANTIC_ROUTE, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ query, candidates }),
-            signal: controller.signal,
-          })
-          if (!response.ok) return []
-          const value = await response.json()
-          const matches = Array.isArray(value?.matches) ? value.matches : value?.match ? [value.match] : []
-          // A miss is an answer too: cache it so retyping does not re-pay.
-          semanticCache.set(key, { at: Date.now(), matches })
-          return matches.length === 0 ? [] : matches.map(semanticRow)
-        } catch {
-          return []
-        } finally {
-          semanticInflight.delete(key)
-          signal?.removeEventListener('abort', onAbort)
-        }
-      })()
-      semanticInflight.set(key, task)
-      return task
+      semanticAbort = controller
+      try {
+        const candidates = prefilterSkills(file, all, query).map((skill) => ({
+          name: skill.name,
+          cat: categoryOf(file, skill.name),
+          description: String(skill.description ?? '').slice(0, 120),
+        }))
+        const response = await fetch(SEMANTIC_ROUTE, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ query, candidates }),
+          signal: controller.signal,
+        })
+        if (!response.ok) throw new Error('semantic request failed')
+        const value = await response.json()
+        const matches = Array.isArray(value?.matches) ? value.matches : value?.match ? [value.match] : []
+        // A miss is an answer too: cache it so retyping does not re-pay.
+        semanticCache.set(key, { at: Date.now(), matches })
+      } catch {
+        // An aborted call was superseded by a newer query, not a miss.
+        if (controller.signal.aborted) return
+        // Remember the failure briefly, so the placeholder does not turn into
+        // a loop of retries while the menu stays open.
+        semanticCache.set(key, { at: Date.now(), matches: [], ttl: SEMANTIC_FAIL_TTL_MS })
+      } finally {
+        if (semanticAbort === controller) semanticAbort = null
+      }
+      // The menu re-polls, and the placeholder becomes the answer.
+      if (refreshOpenMenu !== null) refreshOpenMenu(sessionId)
+      else notifyLexicon(sessionId)
+    }
+
+    /**
+     * Answer a zero-hit query. A cached answer is returned at once; otherwise
+     * the model is scheduled and a placeholder row stands in until it lands.
+     */
+    function resolveSemantic(sessionId, file, all, query, signal) {
+      const key = normalize(query)
+      const cached = semanticCache.get(key)
+      if (cached !== undefined && Date.now() - cached.at < (cached.ttl ?? SEMANTIC_TTL_MS)) {
+        return cached.matches.length === 0 ? [] : cached.matches.map(semanticRow)
+      }
+      scheduleSemantic(sessionId, file, all, query, signal)
+      return [semanticPendingRow()]
     }
 
     /** Pinned first, then most recently used, then name — a total order, never a partial one. */
@@ -2312,6 +2385,7 @@ window.__ModuleLoader__.load({
           'dsh-skill-atlas: composition guard',
         )
       }
+      const sessions = ctx.get('sessions') ?? null
       const localeService = ctx.get('locale') ?? null
       const syncLocale = () => {
         const active = localeService?.getSnapshot?.().active
@@ -2324,6 +2398,28 @@ window.__ModuleLoader__.load({
       const slots = ctx.get('slots') ?? null
       if (remote?.skills === undefined || inputTriggers === null) return
       skillsRemote = remote.skills
+
+      // The trigger service resolves the per-session controller, and the
+      // controller can re-poll the open menu: that is how a late answer
+      // replaces the placeholder row.
+      refreshOpenMenu = (sessionId) => {
+        if (sessions !== null && inputTriggers !== null && typeof sessions.binding === 'function') {
+          const binding = sessions.binding(sessionId)
+          if (binding !== undefined && binding !== null) {
+            try {
+              const controller = inputTriggers.sessionOf(binding.ctx)
+              if (typeof controller?.refreshOpenMenu === 'function') {
+                controller.refreshOpenMenu()
+                return
+              }
+            } catch {
+              /* the session went away; there is no menu to refresh */
+            }
+          }
+        }
+        // A host without the refresh falls back to the lexicon channel.
+        notifyLexicon(sessionId)
+      }
 
       const source = {
         trigger: '/',

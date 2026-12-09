@@ -61,6 +61,18 @@ export function makeSkills() {
  * Fresh client module per call: the plugin keeps module-level caches, and a
  * cached import would leak state between tests.
  */
+/**
+ * Each loaded client keeps timers of its own, and a pending one can fire after
+ * the test that made it has moved on — into the next test's fetch mock. The
+ * generation counter keeps that late call out of the newer test's record.
+ */
+let generation = 0
+/**
+ * The controller behind every request helper. Loading a new client aborts the
+ * previous one's work, so a pending call cannot outlive its test.
+ */
+let active = new AbortController()
+
 export async function loadSource(options = {}) {
   const {
     catalog = makeCatalog(),
@@ -71,7 +83,12 @@ export async function loadSource(options = {}) {
     catalogFails = false,
     locale = 'zh',
     calls = [],
+    refreshed = [],
   } = options
+
+  const mine = ++generation
+  active.abort()
+  active = new AbortController()
 
   globalThis.window = { __ModuleLoader__: { load: () => {} } }
   const loads = []
@@ -79,7 +96,7 @@ export async function loadSource(options = {}) {
 
   globalThis.fetch = async (url, init) => {
     const target = String(url)
-    calls.push({ url: target, body: init?.body ?? null })
+    if (mine === generation) calls.push({ url: target, body: init?.body ?? null })
     const json = (value) => ({ ok: true, json: async () => value })
     if (target.includes('/config')) return json(config)
     if (target.includes('/usage')) return json(usage)
@@ -105,9 +122,20 @@ export async function loadSource(options = {}) {
             source = candidate
             return () => {}
           },
+          // The controller that can re-poll the open menu.
+          sessionOf: () => ({
+            refreshOpenMenu: () => refreshed.push(Date.now()),
+          }),
         }
       }
-      if (name === 'sessions') return { list: { getSnapshot: () => ({ byId: {} }) } }
+      if (name === 'sessions') {
+        return {
+          list: { getSnapshot: () => ({ byId: {} }) },
+          // The plugin re-polls the open menu through the trigger controller,
+          // which it reaches through the session binding.
+          binding: (id) => ({ sessionId: id, ctx: {} }),
+        }
+      }
       if (name === 'locale') {
         return { getSnapshot: () => ({ active: locale }), subscribe: () => () => {} }
       }
@@ -117,7 +145,7 @@ export async function loadSource(options = {}) {
       fn()
     },
   })
-  return { source, calls }
+  return { source, calls, refreshed }
 }
 
 export function request(query) {
@@ -125,7 +153,7 @@ export function request(query) {
     query,
     position: 'leading',
     drilled: query !== '',
-    signal: new AbortController().signal,
+    signal: active.signal,
   }
 }
 

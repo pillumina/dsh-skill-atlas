@@ -229,7 +229,7 @@ test('bundled skills are registered with the package', async () => {
 test('find_skill never returns a hidden skill', async () => {
   const current = await call('/api/skill-atlas/catalog')
   const catalog = structuredClone(current.body.catalog)
-  catalog.skills.office = { ...catalog.skills.office, hidden: true }
+  catalog.skills.office = { cat: 'deliver', hidden: true }
   const saved = await post('/api/skill-atlas/catalog', { catalog, baseRevision: current.body.revision })
   assert.equal(saved.status, 200)
 

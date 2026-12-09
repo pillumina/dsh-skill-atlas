@@ -37,7 +37,7 @@ Or in the GUI: **Plugins → Add plugin**, then paste the repository URL or pick
 
 ### First run
 
-- The plugin seeds a starter taxonomy at `~/.dsh/skill-atlas/catalog.json`. Skills it already knows are filed; everything else appears under **Uncategorized**.
+- The plugin seeds the eight categories and no skill mappings at `~/.dsh/skill-atlas/catalog.json`. Every installed skill starts under **Uncategorized**; with AI on, the background classifier files them in batches.
 - With AI features on and a default model configured, new skills are classified in the background, in batches, with no further action.
 - With AI off, or no default model, run `/skill-sync` once to file them by hand.
 

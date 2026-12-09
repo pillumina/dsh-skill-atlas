@@ -77,7 +77,7 @@ dsh plugin --profile desktop add /path/to/dsh-skill-atlas
 
 ### 首次使用
 
-- 插件会播种一套初始分类到 `~/.dsh/skill-atlas/catalog.json`。它已经认识的 skill 直接归类，其余落在「未分类」。
+- 插件只播种 8 个类别，不预置任何 skill。首次安装后所有 skill 先落在「未分类」，AI 开启时由后台分批归类。
 - AI 增强开启且配置了默认模型时，新 skill 会在后台分批归类，不需要再操作。
 - AI 关闭或没有默认模型时，跑一次 `/skill-sync` 手动归类。
 

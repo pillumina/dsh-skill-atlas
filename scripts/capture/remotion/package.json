@@ -1,0 +1,22 @@
+{
+  "name": "dsh-skill-atlas-capture",
+  "version": "1.0.0",
+  "description": "Remotion compositions for the Skill Atlas README media. Dev-only: not part of the published plugin.",
+  "scripts": {
+    "render": "remotion render",
+    "still": "remotion still"
+  },
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@remotion/cli": "^4.0.549",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549"
+  },
+  "allowScripts": {
+    "esbuild@0.28.1": true
+  },
+  "private": true
+}

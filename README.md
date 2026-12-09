@@ -2,7 +2,11 @@
 
 [Chinese](./README.zh-CN.md)
 
-A category-first skill browser for DeepSeek Harness. It adds a **skill category layer to the `/` menu**, a **maintenance panel** behind a sidebar icon, and a **settings page** for every model-backed feature. The point: knowing "it's a design skill" should be enough to find it.
+A category-first skill browser for DeepSeek Harness. It adds a **skill category layer to the `/` menu**, a **maintenance panel** behind a sidebar icon, and a **settings page** for every model-backed feature. Skills are found by category rather than by name.
+
+![The Skill Atlas category layer at the top of the `/` menu](./docs/images/atlas-loop.en.webp)
+
+The existing list of skills, ordered by name, is unchanged. The categories are added above it.
 
 ## Language
 
@@ -10,9 +14,9 @@ The UI follows the DeepSeek Harness locale. Chinese and English are both shipped
 
 ## Features
 
-- **Categories in `/`** — Design / Writing / Engineering / Deliver / Research / Organize / Method, drilled in place with breadcrumbs; the flat name list stays where it was.
+- **Categories in `/`** — Design / Writing / Engineering / Deliver / Research / Organize / Method. Clicking a row lists that category's skills in place; clicking the row's `›` chevron (or pressing <kbd>Tab</kbd> on it) expands the category and adds a row at the top to go back up.
 - **Frequent and Pinned** — pinned and recently used skills float above the taxonomy; pinned skills also get their own pseudo-category.
-- **Semantic fallback** — when a typed query matches nothing literally, one model call guesses a candidate ("Maybe you mean…"). Cached for 24h, throttled to one call per 3 seconds, and suspended while an input method is composing pinyin.
+- **Semantic fallback** — when a typed query matches nothing literally, one model call guesses a candidate ("Maybe you mean…"). While the model works, the menu shows a placeholder row that the answer replaces, so the menu never sits empty; the query is sent 450 ms after typing stops, calls are at least 3 seconds apart, and the answer is cached for 24 hours. Nothing is looked up while an input method is composing pinyin.
 - **Zero-perception classification** — new skills are classified and given Chinese aliases by the configured default model. Undecided ones retry after 24h.
 - **Category proposals** — when existing categories cannot hold a batch of skills, the model suggests a new one. Nothing is created until you press "Create and file".
 - **Hidden skills** — hide a skill from every `/` surface without deleting files; a filter chip brings them back.
@@ -20,6 +24,18 @@ The UI follows the DeepSeek Harness locale. Chinese and English are both shipped
 - **`find_skill` tool** — lets the agent search skills that are normally invisible to it (`disable-model-invocation`), and recommend a slash command instead of invoking it.
 - **Settings page** — AI master switch, per-feature toggles, model override, daily call budget, token usage, `find_skill` telemetry, last semantic attempt.
 - **Skill updates** — the bundled `/skill-update` skill checks the four git sources, shows commit dates and drift, and applies only verified updates after a backup. The deterministic work (hashing, baselines, copying) is done by `tools/update-skills.mjs`; there is no settings toggle for it.
+
+A category expanded in place. The row at the top shows where you are and goes back up; picking a row fills `/skill-name ` into the composer.
+
+![A single category expanded in the `/` menu](./docs/images/menu-drill.en.png)
+
+Semantic fallback: when a query matches no skill name or alias, the model proposes a candidate. `做个竞品对比表` matches no name, but `对比` occurs in `vendor-scan`'s description, and that is the skill returned.
+
+![The semantic fallback in the `/` menu](./docs/images/menu-semantic.en.png)
+
+The maintenance panel behind the sidebar icon: categories with counts, filters, aliases, pins and hidden skills. A category proposed by the model is written only after **Create and file**.
+
+![The Skill Atlas maintenance panel](./docs/images/panel.en.png)
 
 ## Install
 

@@ -1,12 +1,17 @@
 # Skill Atlas
 
-[English](./README.md)
+[![npm downloads](https://img.shields.io/npm/dm/dsh-skill-atlas?logo=npm&logoColor=red&label=downloads)](https://www.npmjs.com/package/dsh-skill-atlas)
+[![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5%2B-4D6BFE)](https://www.npmjs.com/package/@deepseek-ai/dsh)
+[![npm](https://img.shields.io/npm/v/dsh-skill-atlas?logo=npm&logoColor=red&label=npm)](https://www.npmjs.com/package/dsh-skill-atlas)
+[![license](https://img.shields.io/badge/license-MIT-green)](./LICENSE)
+
+[English](./README.md) · [简体中文](./README.zh-CN.md)
 
 给 DSH 的 `/` 菜单增加一层**技能类别**：按类别查找技能，无需记住名称。
 
 ![`/` 菜单顶部的技能类别](./docs/images/atlas-loop.zh.webp)
 
-`/` 菜单顶部新增「技能类别」一组。原有按名称排列的技能列表保持不变。
+装上之后类别会自己填满：新装的 skill 由模型归位并生成别名，不需要你动手。原来按名称排列的技能列表保持不变。
 
 ## 语言
 
@@ -63,6 +68,17 @@ host 侧注册了一个 `find_skill` 工具（`ctx.tools.register`，带 output 
 
 ![Skill Atlas 维护面板](./docs/images/panel.zh.png)
 
+## 从哪进
+
+| 入口 | 做什么 |
+|---|---|
+| `/` 菜单 | 按类别找技能；收藏与最近用过的在前 |
+| 侧栏 **Skill Atlas** 面板 | 类别、别名、收藏、隐藏 |
+| `find_skill` 工具 | 模型按你描述的任务查 skill，并推荐 `/命令`，不替你调用 |
+| `/skill-sync` | AI 关闭时，手动归类未分类的 skill |
+| 自动归类 | 新装的 skill 由模型归位并生成别名，不需要操作 |
+| 新类别提案 | 现有类别装不下一批 skill 时，模型提议新类别；确认后才创建 |
+
 ## 设置
 
 **设置 → Skill Atlas**（`settings.section`）里有全部用户可配置项：
@@ -79,17 +95,26 @@ host 侧注册了一个 `find_skill` 工具（`ctx.tools.register`，带 output 
 
 ## 安装
 
+在 **插件 → 添加插件** 里输入 `dsh-skill-atlas`，点**安装**（中国大陆先把安装源切到镜像）：
+
+![通过添加插件对话框安装 dsh-skill-atlas](./docs/images/add-plugin.zh.png)
+
+或用命令行：
+
 ```bash
-dsh plugin --profile desktop add github:pillumina/dsh-skill-atlas
+dsh plugin --profile web add dsh-skill-atlas
 ```
 
-`desktop` 换成你的 profile 名。本地目录也行：
+`web` 换成你的 profile 名。之后更新用 `dsh plugin --profile web update dsh-skill-atlas`。
+
+git 地址或本地目录也行：
 
 ```bash
-dsh plugin --profile desktop add /path/to/dsh-skill-atlas
+dsh plugin --profile web add github:pillumina/dsh-skill-atlas
+dsh plugin --profile web add /path/to/dsh-skill-atlas
 ```
 
-或 GUI：**插件 → 添加插件**，粘贴仓库地址或选本地目录。装完重启一次 DSH。
+无需构建，无需重启。每个 [Release](https://github.com/pillumina/dsh-skill-atlas/releases) 附了一段 30 秒的演示视频。
 
 ### 首次使用
 

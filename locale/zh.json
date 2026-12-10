@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Skill Atlas",
+    "description": "给 / 菜单加一层技能类别：按类别查找技能，无需记住名称。常用与收藏在前，配维护面板、字面无结果时的语义兜底，以及供模型调用的 find_skill 工具。",
+    "detail": "README.zh-CN.md"
+  }
+}

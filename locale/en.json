@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Skill Atlas",
+    "description": "A category layer for the / menu: find skills by category instead of by name. Pinned and recent skills first, a maintenance panel, semantic fallback when nothing matches literally, and a find_skill tool for the agent.",
+    "detail": "README.md"
+  }
+}

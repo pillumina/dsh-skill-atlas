@@ -2,6 +2,7 @@ import React from 'react'
 import { Composition } from 'remotion'
 import { AtlasFlow } from './AtlasFlow'
 import { AtlasLoop } from './AtlasLoop'
+import { SocialPreview } from './SocialPreview'
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -22,6 +23,14 @@ export const RemotionRoot: React.FC = () => {
         fps={25}
         width={976}
         height={626}
+      />
+      <Composition
+        id="SocialPreview"
+        component={SocialPreview}
+        durationInFrames={1}
+        fps={30}
+        width={1280}
+        height={640}
       />
       <Composition
         id="AtlasLoopEn"

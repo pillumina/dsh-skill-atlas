@@ -1,12 +1,17 @@
 # Skill Atlas
 
-[Chinese](./README.zh-CN.md)
+[![npm downloads](https://img.shields.io/npm/dm/dsh-skill-atlas?logo=npm&logoColor=red&label=downloads)](https://www.npmjs.com/package/dsh-skill-atlas)
+[![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5%2B-4D6BFE)](https://www.npmjs.com/package/@deepseek-ai/dsh)
+[![npm](https://img.shields.io/npm/v/dsh-skill-atlas?logo=npm&logoColor=red&label=npm)](https://www.npmjs.com/package/dsh-skill-atlas)
+[![license](https://img.shields.io/badge/license-MIT-green)](./LICENSE)
+
+[English](./README.md) · [简体中文](./README.zh-CN.md)
 
 A category-first skill browser for DeepSeek Harness. It adds a **skill category layer to the `/` menu**, a **maintenance panel** behind a sidebar icon, and a **settings page** for every model-backed feature. Skills are found by category rather than by name.
 
 ![The Skill Atlas category layer at the top of the `/` menu](./docs/images/atlas-loop.en.webp)
 
-The existing list of skills, ordered by name, is unchanged. The categories are added above it.
+Install it and the categories fill themselves: new skills are filed and given aliases by the model, with no action on your part. The list of skills ordered by name stays where it was.
 
 ## Language
 
@@ -37,19 +42,39 @@ The maintenance panel behind the sidebar icon: categories with counts, filters, 
 
 ![The Skill Atlas maintenance panel](./docs/images/panel.en.png)
 
+## Where things are
+
+| Entry | What it does |
+|---|---|
+| `/` menu | Skills by category; pinned and recent ones first |
+| Sidebar **Skill Atlas** panel | Categories, aliases, pins, hidden skills |
+| `find_skill` tool | The agent looks a skill up by the task you describe, and recommends a `/command` instead of invoking it |
+| `/skill-sync` | Files the uncategorized skills by hand, when the AI is off |
+| Automatic classification | New skills are filed and given aliases by the model; nothing to run |
+| Category proposals | When the existing categories cannot hold a batch, the model suggests a new one; it is created only after you confirm |
+
 ## Install
 
+In **Plugins → Add plugin**, type `dsh-skill-atlas` and press **Install** (in mainland China, set the registry to the mirror first):
+
+![Adding dsh-skill-atlas through the Add plugin dialog](./docs/images/add-plugin.en.png)
+
+Or from the command line:
+
 ```bash
-dsh plugin --profile desktop add github:pillumina/dsh-skill-atlas
+dsh plugin --profile web add dsh-skill-atlas
 ```
 
-Replace `desktop` with your profile name. A local checkout works too:
+Replace `web` with your profile name. To update later, `dsh plugin --profile web update dsh-skill-atlas`.
+
+A git URL or a local checkout works too:
 
 ```bash
-dsh plugin --profile desktop add /path/to/dsh-skill-atlas
+dsh plugin --profile web add github:pillumina/dsh-skill-atlas
+dsh plugin --profile web add /path/to/dsh-skill-atlas
 ```
 
-Or in the GUI: **Plugins → Add plugin**, then paste the repository URL or pick a local directory. Restart DSH once after installing.
+No build step and no restart. A 30-second walkthrough is attached to each [release](https://github.com/pillumina/dsh-skill-atlas/releases).
 
 ### First run
 

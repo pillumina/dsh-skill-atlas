@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skill Atlas — a category layer for the / menu of DeepSeek Harness</title>
+<meta name="description" content="Skill Atlas adds a category layer to the / menu of DeepSeek Harness: find skills by category instead of by name, with auto-organizing of new skills, a maintenance panel, semantic fallback and a find_skill tool.">
+<link rel="canonical" href="https://pillumina.github.io/dsh-skill-atlas/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Skill Atlas — a category layer for the / menu of DeepSeek Harness">
+<meta property="og:description" content="Find skills by category, not by name. Auto-organizing, semantic fallback, a maintenance panel and a find_skill tool.">
+<meta property="og:image" content="https://raw.githubusercontent.com/pillumina/dsh-skill-atlas/main/docs/images/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Skill Atlas",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any (DeepSeek Harness plugin)",
+  "description": "A category layer for the / menu of DeepSeek Harness: find skills by category instead of by name, with auto-organizing of new skills, a maintenance panel, semantic fallback and a find_skill tool.",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "author": { "@type": "Person", "name": "pillumina" },
+  "softwareVersion": "0.9.19",
+  "url": "https://pillumina.github.io/dsh-skill-atlas/"
+}
+</script>
+<style>
+  :root { --ink:#1a1d21; --muted:#6b7178; --rule:#d8dce1; --bg:#f4f5f7; --card:#fff; --accent:#3d6ef5; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",Helvetica,Arial,sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 56px 32px 72px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .brand { display:flex; align-items:center; gap:18px; margin-bottom:10px; }
+  .brand img { width:56px; height:56px; }
+  h1 { font-size:44px; margin:0; letter-spacing:-0.02em; }
+  h2 { font-size:24px; margin:44px 0 10px; letter-spacing:-0.01em; }
+  p.lead { font-size:19px; color:var(--muted); margin:0 0 6px; }
+  p.claim { font-size:28px; font-weight:650; margin:18px 0 26px; letter-spacing:-0.01em; }
+  .cmd { display:inline-block; padding:13px 20px; border-radius:10px; background:var(--card); border:1px solid var(--rule); font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; box-shadow:0 6px 18px rgba(20,28,45,.06); }
+  .cmd b { color:var(--accent); font-weight:600; }
+  .hero img { width:100%; border-radius:14px; border:1px solid var(--rule); box-shadow:0 18px 48px rgba(20,28,45,.12); display:block; }
+  .hero { margin:34px 0 8px; }
+  .hero figcaption { font-size:14px; color:var(--muted); margin-top:10px; }
+  ul { padding-left: 20px; }
+  li { margin: 6px 0; }
+  li b { font-weight:600; }
+  table { border-collapse:collapse; width:100%; background:var(--card); border:1px solid var(--rule); border-radius:10px; overflow:hidden; }
+  th,td { text-align:left; padding:10px 14px; border-bottom:1px solid var(--rule); vertical-align:top; }
+  th { background:#eef0f3; font-weight:600; }
+  tr:last-child td { border-bottom:none; }
+  code { font:0.92em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:#e9ebee; padding:1px 6px; border-radius:5px; }
+  footer { margin-top:56px; padding-top:20px; border-top:1px solid var(--rule); color:var(--muted); font-size:14px; display:flex; gap:18px; flex-wrap:wrap; }
+  .badges { margin: 6px 0 0; }
+  .badges img { vertical-align:middle; margin-right:8px; border-radius:3px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">
+    <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#3d6ef5" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/>
+      <rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>
+    </svg>
+    <h1>Skill Atlas</h1>
+  </div>
+  <p class="lead">A category layer for the <code>/</code> menu of DeepSeek Harness.</p>
+  <p class="claim">Find skills by category, not by name.</p>
+  <span class="cmd"><b>dsh</b> plugin --profile web add dsh-skill-atlas</span>
+  <div class="badges">
+    <img src="https://img.shields.io/npm/v/dsh-skill-atlas?logo=npm&logoColor=red&label=npm" alt="npm version">
+    <img src="https://img.shields.io/npm/dm/dsh-skill-atlas?logo=npm&logoColor=red&label=downloads" alt="npm downloads">
+    <img src="https://img.shields.io/badge/DSH-0.2.2--rc.5%2B-4D6BFE" alt="DSH compatibility">
+    <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
+  </div>
+
+  <figure class="hero">
+    <img src="images/atlas-loop.en.webp" alt="The / menu of DeepSeek Harness with a category layer: pinned skills first, then eight categories" width="976">
+    <figcaption>The `/` menu: frequent skills first, then the category layer. The name list stays where it was.</figcaption>
+  </figure>
+
+  <h2>What it does</h2>
+  <ul>
+    <li><b>Categories in the `/` menu</b> — Design, Writing, Engineering, Deliver, Research, Organize, Method. Expanding a category lists its skills in place.</li>
+    <li><b>Auto-organizing</b> — new skills are filed and given aliases by the model in the background; nothing to run.</li>
+    <li><b>Semantic fallback</b> — a query matching no skill name or alias goes to the model, whose candidate replaces a placeholder row while the menu stays open.</li>
+    <li><b>Maintenance panel</b> — categories, aliases, pins and hidden skills, editable in one place.</li>
+    <li><b>Category proposals</b> — the model can suggest a new category when the existing ones cannot hold a batch; it is created only after you confirm.</li>
+    <li><b>find_skill tool</b> — the agent looks up skills that are invisible to it and recommends a slash command instead of invoking it.</li>
+  </ul>
+
+  <h2>Where things are</h2>
+  <table>
+    <tr><th>Entry</th><th>What it does</th></tr>
+    <tr><td><code>/</code> menu</td><td>Skills by category; pinned and recent ones first</td></tr>
+    <tr><td>Sidebar <b>Skill Atlas</b> panel</td><td>Categories, aliases, pins, hidden skills</td></tr>
+    <tr><td><code>find_skill</code> tool</td><td>The agent looks a skill up by the task you describe, and recommends a <code>/command</code></td></tr>
+    <tr><td><code>/skill-sync</code></td><td>Files the uncategorized skills by hand, when the AI is off</td></tr>
+    <tr><td>Automatic classification</td><td>New skills are filed and given aliases by the model</td></tr>
+    <tr><td>Category proposals</td><td>A suggested category is created only after you confirm</td></tr>
+  </table>
+
+  <h2>Install</h2>
+  <p>In <b>Plugins → Add plugin</b>, type <code>dsh-skill-atlas</code> and press Install. Or from the command line:</p>
+  <span class="cmd">dsh plugin --profile web add dsh-skill-atlas</span>
+  <p style="font-size:14px;color:var(--muted)">Requires DeepSeek Harness 0.2.2-rc.5 or newer. A 30-second walkthrough is attached to each <a href="https://github.com/pillumina/dsh-skill-atlas/releases">release</a>.</p>
+
+  <h2>Links</h2>
+  <ul>
+    <li>Source and README: <a href="https://github.com/pillumina/dsh-skill-atlas">github.com/pillumina/dsh-skill-atlas</a></li>
+    <li>Package: <a href="https://www.npmjs.com/package/dsh-skill-atlas">npmjs.com/package/dsh-skill-atlas</a></li>
+    <li>Listed in the <a href="https://github.com/awesome-dsh-plugin/awesome-dsh-plugin">community plugin directory</a></li>
+  </ul>
+
+  <footer>
+    <span>MIT License</span>
+    <span>·</span>
+    <span>Built for <a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness</a></span>
+  </footer>
+</main>
+</body>
+</html>

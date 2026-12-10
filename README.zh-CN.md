@@ -1,5 +1,7 @@
 # Skill Atlas
 
+![Skill Atlas：给 DSH 的 / 菜单加一层技能类别](https://raw.githubusercontent.com/pillumina/dsh-skill-atlas/main/docs/images/social-preview.zh.png)
+
 [![npm downloads](https://img.shields.io/npm/dm/dsh-skill-atlas?logo=npm&logoColor=red&label=downloads)](https://www.npmjs.com/package/dsh-skill-atlas)
 [![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5%2B-4D6BFE)](https://www.npmjs.com/package/@deepseek-ai/dsh)
 [![npm](https://img.shields.io/npm/v/dsh-skill-atlas?logo=npm&logoColor=red&label=npm)](https://www.npmjs.com/package/dsh-skill-atlas)

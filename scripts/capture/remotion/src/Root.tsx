@@ -27,6 +27,16 @@ export const RemotionRoot: React.FC = () => {
       <Composition
         id="SocialPreview"
         component={SocialPreview}
+        defaultProps={{ locale: 'en' }}
+        durationInFrames={1}
+        fps={30}
+        width={1280}
+        height={640}
+      />
+      <Composition
+        id="SocialPreviewZh"
+        component={SocialPreview}
+        defaultProps={{ locale: 'zh' }}
         durationInFrames={1}
         fps={30}
         width={1280}

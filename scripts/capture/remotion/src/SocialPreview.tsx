@@ -2,12 +2,27 @@ import React from 'react'
 import { AbsoluteFill, Img, staticFile } from 'remotion'
 import { ACCENT, FONT, INK, MONO, MUTED, RULE } from './Stage'
 
+const COPY = {
+  en: {
+    lead: <>A category layer for the <span style={{ fontFamily: MONO, color: INK }}>/</span> menu of DeepSeek Harness.</>,
+    claim: <>Find skills by category,<br />not by name.</>,
+    shot: 'docs/images/menu-categories.en.png',
+  },
+  zh: {
+    lead: <>给 DeepSeek Harness 的 <span style={{ fontFamily: MONO, color: INK }}>/</span> 菜单加一层技能类别。</>,
+    claim: <>按类别找技能，<br />不用记名字。</>,
+    shot: 'docs/images/menu-categories.zh.png',
+  },
+} as const
+
 /**
  * The repository's social preview: the card that shows when the repo link is
- * shared on X, Discord or a chat app. One image per repository, so it is
- * English; the menu on the right is the English capture.
+ * shared on X, Discord or a chat app. GitHub takes one per repository, so the
+ * English one is uploaded there; the Chinese README shows the Chinese one at
+ * its top, where a reader sees it first.
  */
-export const SocialPreview: React.FC = () => {
+export const SocialPreview: React.FC<{ locale?: 'zh' | 'en' }> = ({ locale = 'en' }) => {
+  const copy = COPY[locale]
   return (
     <AbsoluteFill style={{ backgroundColor: '#f4f5f7', fontFamily: FONT, color: INK }}>
       <div
@@ -26,14 +41,8 @@ export const SocialPreview: React.FC = () => {
             <Img src={staticFile('icon.svg')} style={{ width: 64, height: 64 }} />
             <div style={{ fontSize: 64, fontWeight: 650, letterSpacing: '-0.02em' }}>Skill Atlas</div>
           </div>
-          <div style={{ fontSize: 30, lineHeight: 1.35, color: MUTED }}>
-            A category layer for the <span style={{ fontFamily: MONO, color: INK }}>/</span> menu of DeepSeek Harness.
-          </div>
-          <div style={{ fontSize: 34, fontWeight: 600, lineHeight: 1.3, marginTop: 6 }}>
-            Find skills by category,
-            <br />
-            not by name.
-          </div>
+          <div style={{ fontSize: locale === 'zh' ? 27 : 30, lineHeight: 1.35, color: MUTED, whiteSpace: 'nowrap' }}>{copy.lead}</div>
+          <div style={{ fontSize: 34, fontWeight: 600, lineHeight: 1.3, marginTop: 6 }}>{copy.claim}</div>
           <div
             style={{
               marginTop: 10,
@@ -67,7 +76,7 @@ export const SocialPreview: React.FC = () => {
           }}
         >
           <Img
-            src={staticFile('docs/images/menu-categories.en.png')}
+            src={staticFile(copy.shot)}
             style={{ width: 1040, display: 'block', position: 'absolute', left: -8, top: -6, clipPath: 'inset(0 0 44px 0)' }}
           />
         </div>

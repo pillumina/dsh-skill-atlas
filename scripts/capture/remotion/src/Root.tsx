@@ -18,7 +18,7 @@ export const RemotionRoot: React.FC = () => {
         id="AtlasLoopZh"
         component={AtlasLoop}
         defaultProps={{ locale: 'zh' }}
-        durationInFrames={251}
+        durationInFrames={252}
         fps={25}
         width={976}
         height={626}
@@ -27,7 +27,7 @@ export const RemotionRoot: React.FC = () => {
         id="AtlasLoopEn"
         component={AtlasLoop}
         defaultProps={{ locale: 'en' }}
-        durationInFrames={251}
+        durationInFrames={252}
         fps={25}
         width={976}
         height={626}

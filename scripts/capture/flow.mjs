@@ -104,10 +104,34 @@ const OVERLAY = `
   layer.appendChild(caption)
 
   const ring = document.createElement('div')
-  ring.style.cssText = 'position:fixed;border:2px solid rgba(61,110,245,.95);border-radius:10px;box-shadow:0 0 0 4px rgba(61,110,245,.14);opacity:0;transition:opacity .25s ease, all .25s ease;'
+  ring.style.cssText = 'position:fixed;border:2px solid rgba(61,110,245,.95);border-radius:10px;box-shadow:0 0 0 4px rgba(61,110,245,.14);opacity:0;transition:opacity .2s ease;'
   layer.appendChild(ring)
 
   let rippleTimer = null
+
+  // The ring belongs to an element, not to a position: it rides along while
+  // the element lives (menu scrolling, drill re-renders) and fades the moment
+  // the element leaves the DOM, so a scene change never leaves a box floating
+  // over blank space.
+  let ringTarget = null
+  const placeRing = () => {
+    const r = ringTarget.getBoundingClientRect()
+    ring.style.left = (r.left - 5) + 'px'
+    ring.style.top = (r.top - 5) + 'px'
+    ring.style.width = (r.width + 10) + 'px'
+    ring.style.height = (r.height + 10) + 'px'
+  }
+  const followRing = () => {
+    if (ringTarget && !ringTarget.isConnected) {
+      ringTarget = null
+      ring.style.opacity = '0'
+    } else if (ringTarget) {
+      placeRing()
+    }
+    requestAnimationFrame(followRing)
+  }
+  requestAnimationFrame(followRing)
+
   window.__film = {
     move(x, y) {
       cursor.style.transform = 'translate(' + x + 'px,' + y + 'px)'
@@ -127,15 +151,15 @@ const OVERLAY = `
       rippleTimer = setTimeout(() => { ripple.style.transition = 'none' }, 500)
     },
     highlight(el) {
-      if (!el) { ring.style.opacity = '0'; return }
-      const r = el.getBoundingClientRect()
-      ring.style.left = (r.left - 5) + 'px'
-      ring.style.top = (r.top - 5) + 'px'
-      ring.style.width = (r.width + 10) + 'px'
-      ring.style.height = (r.height + 10) + 'px'
+      ringTarget = el || null
+      if (!ringTarget) { ring.style.opacity = '0'; return }
+      placeRing()
       ring.style.opacity = '1'
     },
-    clearHighlight() { ring.style.opacity = '0' },
+    clearHighlight() {
+      ringTarget = null
+      ring.style.opacity = '0'
+    },
     say(text) {
       caption.textContent = text
       caption.style.opacity = '1'
@@ -281,8 +305,7 @@ async function main() {
       }
     }, SECTION_LABEL)
     await page.waitForTimeout(900)
-    // The ring is measured again: the section moved when the menu scrolled.
-    await highlight(SECTION_LABEL)
+    // The ring follows its element, so it rides along with the scroll.
     await sleep(1600)
     await clearHighlight()
 

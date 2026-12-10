@@ -55,7 +55,7 @@ The maintenance panel behind the sidebar icon: categories with counts, filters, 
 
 ## Install
 
-In **Plugins → Add plugin**, type `dsh-skill-atlas` and press **Install** (in mainland China, set the registry to the mirror first):
+In **Plugins → Add plugin**, type `dsh-skill-atlas` and press **Install**. If you install through the mainland China mirror, see the [mirror note](#mirror-note) below:
 
 ![Adding dsh-skill-atlas through the Add plugin dialog](https://raw.githubusercontent.com/pillumina/dsh-skill-atlas/main/docs/images/add-plugin.en.png)
 
@@ -75,6 +75,16 @@ dsh plugin --profile web add /path/to/dsh-skill-atlas
 ```
 
 No build step and no restart. A 30-second walkthrough is attached to each [release](https://github.com/pillumina/dsh-skill-atlas/releases).
+
+### Mirror note
+
+On npmmirror, the package's first-publish placeholder version (`0.0.0-stage`) currently fails to download through pnpm with `numeric field was not a number`. This is a sync problem on the mirror's side; npmjs.org is not affected. Until the mirror catches up, point the profile at the official registry with a `.npmrc`:
+
+```bash
+echo 'registry=https://registry.npmjs.org' > ~/.dsh/profiles/web/.npmrc
+```
+
+Replace `web` with your profile name.
 
 ### First run
 

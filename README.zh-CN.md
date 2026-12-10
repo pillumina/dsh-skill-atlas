@@ -95,7 +95,7 @@ host 侧注册了一个 `find_skill` 工具（`ctx.tools.register`，带 output 
 
 ## 安装
 
-在 **插件 → 添加插件** 里输入 `dsh-skill-atlas`，点**安装**（中国大陆先把安装源切到镜像）：
+在 **插件 → 添加插件** 里输入 `dsh-skill-atlas`，点**安装**。中国大陆若用镜像源安装报错，见下方[镜像源说明](#镜像源说明)：
 
 ![通过添加插件对话框安装 dsh-skill-atlas](https://raw.githubusercontent.com/pillumina/dsh-skill-atlas/main/docs/images/add-plugin.zh.png)
 
@@ -115,6 +115,16 @@ dsh plugin --profile web add /path/to/dsh-skill-atlas
 ```
 
 无需构建，无需重启。每个 [Release](https://github.com/pillumina/dsh-skill-atlas/releases) 附了一段 30 秒的演示视频。
+
+### 镜像源说明
+
+npmmirror 上这个包的首发占位版本（`0.0.0-stage`）暂时无法通过 pnpm 下载，报错为 `numeric field was not a number`。这是镜像端的同步问题，不影响 npmjs.org。在镜像修好之前，在 profile 目录下建一个 `.npmrc` 直连官方源：
+
+```bash
+echo 'registry=https://registry.npmjs.org' > ~/.dsh/profiles/web/.npmrc
+```
+
+把 `web` 换成你的 profile 名。
 
 ### 首次使用
 

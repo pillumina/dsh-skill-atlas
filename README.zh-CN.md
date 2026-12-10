@@ -9,7 +9,7 @@
 
 给 DSH 的 `/` 菜单增加一层**技能类别**：按类别查找技能，无需记住名称。
 
-![`/` 菜单顶部的技能类别](./docs/images/atlas-loop.zh.webp)
+![`/` 菜单顶部的技能类别](https://raw.githubusercontent.com/pillumina/dsh-skill-atlas/main/docs/images/atlas-loop.zh.webp)
 
 装上之后类别会自己填满：新装的 skill 由模型归位并生成别名，不需要你动手。原来按名称排列的技能列表保持不变。
 
@@ -29,12 +29,12 @@
 展开某个类别后，菜单内直接列出该类别的技能，顶部一行显示当前位置并可点回上层；
 选中任一行后填入 `/技能名 `。
 
-![`/` 菜单内展开的单个类别](./docs/images/menu-drill.zh.png)
+![`/` 菜单内展开的单个类别](https://raw.githubusercontent.com/pillumina/dsh-skill-atlas/main/docs/images/menu-drill.zh.png)
 
 语义兜底：查询与所有技能名、别名均不匹配时，由模型给出候选。下例中「做个竞品对比表」
 不匹配任何名称，但「对比」出现在 `vendor-scan` 的说明里，模型据此返回该技能。
 
-![`/` 菜单里的语义兜底](./docs/images/menu-semantic.zh.png)
+![`/` 菜单里的语义兜底](https://raw.githubusercontent.com/pillumina/dsh-skill-atlas/main/docs/images/menu-semantic.zh.png)
 
 ## find_skill 工具
 
@@ -66,7 +66,7 @@ host 侧注册了一个 `find_skill` 工具（`ctx.tools.register`，带 output 
 所有写入走 `POST /api/skill-atlas/catalog`：host 校验类别合法性 + 原子替换（临时文件 + rename），
 校验失败时面板顶部显示原因、磁盘文件不动。面板只做维护，日常查找仍然走 `/`。
 
-![Skill Atlas 维护面板](./docs/images/panel.zh.png)
+![Skill Atlas 维护面板](https://raw.githubusercontent.com/pillumina/dsh-skill-atlas/main/docs/images/panel.zh.png)
 
 ## 从哪进
 
@@ -97,7 +97,7 @@ host 侧注册了一个 `find_skill` 工具（`ctx.tools.register`，带 output 
 
 在 **插件 → 添加插件** 里输入 `dsh-skill-atlas`，点**安装**（中国大陆先把安装源切到镜像）：
 
-![通过添加插件对话框安装 dsh-skill-atlas](./docs/images/add-plugin.zh.png)
+![通过添加插件对话框安装 dsh-skill-atlas](https://raw.githubusercontent.com/pillumina/dsh-skill-atlas/main/docs/images/add-plugin.zh.png)
 
 或用命令行：
 

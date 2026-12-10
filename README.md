@@ -9,7 +9,7 @@
 
 A category-first skill browser for DeepSeek Harness. It adds a **skill category layer to the `/` menu**, a **maintenance panel** behind a sidebar icon, and a **settings page** for every model-backed feature. Skills are found by category rather than by name.
 
-![The Skill Atlas category layer at the top of the `/` menu](./docs/images/atlas-loop.en.webp)
+![The Skill Atlas category layer at the top of the `/` menu](https://raw.githubusercontent.com/pillumina/dsh-skill-atlas/main/docs/images/atlas-loop.en.webp)
 
 Install it and the categories fill themselves: new skills are filed and given aliases by the model, with no action on your part. The list of skills ordered by name stays where it was.
 
@@ -32,15 +32,15 @@ The UI follows the DeepSeek Harness locale. Chinese and English are both shipped
 
 A category expanded in place. The row at the top shows where you are and goes back up; picking a row fills `/skill-name ` into the composer.
 
-![A single category expanded in the `/` menu](./docs/images/menu-drill.en.png)
+![A single category expanded in the `/` menu](https://raw.githubusercontent.com/pillumina/dsh-skill-atlas/main/docs/images/menu-drill.en.png)
 
 Semantic fallback: when a query matches no skill name or alias, the model proposes a candidate. `做个竞品对比表` matches no name, but `对比` occurs in `vendor-scan`'s description, and that is the skill returned.
 
-![The semantic fallback in the `/` menu](./docs/images/menu-semantic.en.png)
+![The semantic fallback in the `/` menu](https://raw.githubusercontent.com/pillumina/dsh-skill-atlas/main/docs/images/menu-semantic.en.png)
 
 The maintenance panel behind the sidebar icon: categories with counts, filters, aliases, pins and hidden skills. A category proposed by the model is written only after **Create and file**.
 
-![The Skill Atlas maintenance panel](./docs/images/panel.en.png)
+![The Skill Atlas maintenance panel](https://raw.githubusercontent.com/pillumina/dsh-skill-atlas/main/docs/images/panel.en.png)
 
 ## Where things are
 
@@ -57,7 +57,7 @@ The maintenance panel behind the sidebar icon: categories with counts, filters, 
 
 In **Plugins → Add plugin**, type `dsh-skill-atlas` and press **Install** (in mainland China, set the registry to the mirror first):
 
-![Adding dsh-skill-atlas through the Add plugin dialog](./docs/images/add-plugin.en.png)
+![Adding dsh-skill-atlas through the Add plugin dialog](https://raw.githubusercontent.com/pillumina/dsh-skill-atlas/main/docs/images/add-plugin.en.png)
 
 Or from the command line:
 

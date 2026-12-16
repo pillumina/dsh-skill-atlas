@@ -446,46 +446,23 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** Cheap local narrowing: the model only sees what plausibly relates. */
-    function prefilterSkills(file, all, query) {
-      const q = normalize(query)
-      const tokens = new Set([q])
-      for (const token of q.split(/\s+/)) {
-        if (token.length <= 2) continue
-        for (let i = 0; i + 2 <= token.length; i += 1) tokens.add(token.slice(i, i + 2))
-      }
-      const scored = []
-      for (const skill of all) {
-        let score = 0
-        const name = normalize(skill.name)
-        const description = normalize(skill.description)
-        const aliases = aliasesFor(file, skill.name)
-        for (const token of tokens) {
-          if (name.includes(token)) score += 4
-          if (aliases.some((alias) => alias.includes(token))) score += 3
-          if (description.includes(token)) score += 2
-        }
-        if (score > 0) scored.push({ skill, score })
-      }
-      if (scored.length > 0) {
-        return scored
-          .sort((a, b) => b.score - a.score)
-          .slice(0, 15)
-          .map((entry) => entry.skill)
-      }
-      // No lexical hit at all: fall back to character overlap before giving the
-      // model an alphabetical slice, which is guaranteed to be irrelevant.
-      const chars = [...new Set([...q].filter((char) => /[\u4e00-\u9fa5a-z0-9]/i.test(char)))]
-      const weak = all
-        .map((skill) => {
-          const haystack = `${normalize(skill.name)} ${aliasesFor(file, skill.name).join(' ')} ${normalize(skill.description)}`
-          return { skill, score: chars.filter((char) => haystack.includes(char)).length }
-        })
-        .filter((entry) => entry.score > 0)
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 20)
-        .map((entry) => entry.skill)
-      return weak.length > 0 ? weak : all.slice(0, 20)
+    /**
+     * Semantic lookup sees every visible skill. A lexical prefilter looks
+     * cheaper, but it is exactly what hides the right answer when the query
+     * and the skill description share no wording: "往确定性" has zero overlap
+     * with no-prose's "replace enforceable rules with code, types, lints, and
+     * tests", while "确定" appears in humanizer-zh's "确定程度".
+     */
+    function semanticCandidates(file, all) {
+      return [...all]
+        .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+        .map((skill) => ({
+          name: skill.name,
+          cat: categoryOf(file, skill.name),
+          // 200 holds a full one-sentence description (no-prose is 165)
+          // without turning the prompt into the entire SKILL.md.
+          description: String(skill.description ?? '').slice(0, 200),
+        }))
     }
 
     const classifyAttempted = new Set()
@@ -609,11 +586,7 @@ window.__ModuleLoader__.load({
       const controller = new AbortController()
       semanticAbort = controller
       try {
-        const candidates = prefilterSkills(file, all, query).map((skill) => ({
-          name: skill.name,
-          cat: categoryOf(file, skill.name),
-          description: String(skill.description ?? '').slice(0, 120),
-        }))
+        const candidates = semanticCandidates(file, all)
         const response = await fetch(SEMANTIC_ROUTE, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },

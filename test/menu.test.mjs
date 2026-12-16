@@ -136,7 +136,7 @@ test('an English locale translates the menu, the crumbs and the sections', async
   assert.deepEqual(crumbs.map((crumb) => crumb.label), ['All categories', '科研', '科研写作'])
 })
 
-test('semantic candidates come from character overlap, not an alphabet slice', async () => {
+test('semantic candidates include skills with no character overlap', async () => {
   const catalog = {
     version: 1,
     categories: [{ id: 'deliver', label: '文档' }, { id: 'misc', label: '未分类' }],
@@ -159,6 +159,49 @@ test('semantic candidates come from character overlap, not an alphabet slice', a
   assert.ok(
     body.candidates.some((candidate) => candidate.name === 'web-skill'),
     'the candidate list contains the char-overlap skill',
+  )
+  assert.ok(
+    body.candidates.some((candidate) => candidate.name === 'aaa-skill'),
+    'a skill with zero overlap is still offered to the model',
+  )
+})
+
+test('semantic candidates are not narrowed to skills that share wording with the query', async () => {
+  const catalog = {
+    version: 1,
+    categories: [{ id: 'writing', label: '写作' }, { id: 'misc', label: '未分类' }],
+    skills: {
+      'humanizer-zh': { cat: 'writing', aliases: ['润色'] },
+      'no-prose': { cat: 'writing' },
+      'hidden-skill': { cat: 'writing', hidden: true },
+    },
+  }
+  const skills = [
+    { name: 'humanizer-zh', description: '编辑中文文章，让文字更自然，同时保留事实、确定程度和作者声音。' },
+    {
+      name: 'no-prose',
+      description:
+        'Audit unstructured agent-facing prose, replace enforceable rules with code, types, lints, and tests, and prune remaining text by blinded ablation. Use for /no-prose.',
+    },
+    { name: 'hidden-skill', description: '确定程度' },
+  ]
+  const { source, calls } = await loadSource({
+    catalog,
+    skills,
+    config: { ai: true, semanticSearch: true, autoClassify: false, assist: false },
+  })
+  await source.candidates({ sessionId: 's1' }, request('往确定性'))
+  await sleep(DEBOUNCE + 150)
+  const semantic = calls.find((call) => call.url.includes('/semantic'))
+  assert.ok(semantic, 'a semantic request was sent')
+  const names = JSON.parse(semantic.body).candidates.map((candidate) => candidate.name)
+  assert.ok(names.includes('humanizer-zh'), 'the lexically overlapping skill is present')
+  assert.ok(names.includes('no-prose'), 'the semantically related skill is not filtered out')
+  assert.ok(!names.includes('hidden-skill'), 'hidden skills never reach the model')
+  assert.equal(
+    JSON.parse(semantic.body).candidates.find((candidate) => candidate.name === 'no-prose').description,
+    'Audit unstructured agent-facing prose, replace enforceable rules with code, types, lints, and tests, and prune remaining text by blinded ablation. Use for /no-prose.',
+    'the whole description survives the prompt clamp',
   )
 })
 

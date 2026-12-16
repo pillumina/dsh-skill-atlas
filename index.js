@@ -944,6 +944,7 @@ function recordMiss(query) {
 
 const SEMANTIC_SYSTEM = [
   '你是 DeepSeek Harness 的技能检索器。用户忘了 skill 的名字，只描述了想做的事。',
+  '下面是全部可见的 skill，没有按字面筛选。请按用户意图判断，不要只因为描述里出现了查询中的某个词就选它。',
   '候选里只要有沾边的，就按相关度从高到低列出最多 3 个；完全无关才返回空数组。',
   '只输出 JSON：{"matches":[{"name":"候选名","confidence":"high|medium|low","reason":"不超过 20 字"}]}',
 ].join('\n')
